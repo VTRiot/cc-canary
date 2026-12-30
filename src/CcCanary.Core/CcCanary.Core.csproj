@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The notice pictures put into the png and jpg decoys (made by tools/decoy-art/make_decoy_art.py). -->
+    <EmbeddedResource Include="Decoys\art\notice.*" LogicalName="DecoyArt.%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="CcCanary.Core.Tests" />
+    <InternalsVisibleTo Include="CcCanary.Service.Tests" />
+    <InternalsVisibleTo Include="CcCanary.Window.Tests" />
+    <!-- the exes: only their Debug builds use the one thing they reach (PipeOwner.OwnAccountAllowed, for the benches) -->
+    <InternalsVisibleTo Include="CcCanary.Confirm" />
+    <InternalsVisibleTo Include="CcCanary.Tray" />
+    <InternalsVisibleTo Include="CcCanary.Window" />
+  </ItemGroup>
+</Project>

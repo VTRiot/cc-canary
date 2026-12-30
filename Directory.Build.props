@@ -1,0 +1,12 @@
+<Project>
+  <PropertyGroup>
+    <!-- The one source of the version: the exes and the installer (tools/install/build-installer.ps1) both read it. -->
+    <Version>1.5.4</Version>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+</Project>

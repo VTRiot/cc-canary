@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The look the windows share (design/gui/v3 and v4): frame, two colour sets, parts, line icons, canaries, tray icons. No window of its own is started from here. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\CcCanary.Core\CcCanary.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Art\*.png" LogicalName="Art.%(Filename)%(Extension)" />
+    <!-- The tray and application icons have one source: tools/install/art. -->
+    <EmbeddedResource Include="..\..\tools\install\art\tray_*.ico" LogicalName="Art.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\tools\install\art\cccanary.ico" LogicalName="Art.cccanary.ico" />
+  </ItemGroup>
+</Project>

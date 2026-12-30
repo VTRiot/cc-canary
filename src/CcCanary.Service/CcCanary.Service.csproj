@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\CcCanary.Core\CcCanary.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="CcCanary.Service.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.0" />
+    <PackageReference Include="Microsoft.Diagnostics.Tracing.TraceEvent" Version="4.0.2" />
+  </ItemGroup>
+  <!-- Two native parts of TraceEvent are not handed out. KernelTraceControl.dll is loaded only for the "NT Kernel Logger" session, heap records and merging .etl files;
+       msdia140.dll only for reading symbols. The service does none of these (a test keeps it so). -->
+  <Target Name="LeaveOutUnusedTraceEventParts" BeforeTargets="AssignTargetPaths">
+    <ItemGroup>
+      <None Remove="@(None)" Condition="'%(Filename)%(Extension)' == 'msdia140.dll' Or '%(Filename)%(Extension)' == 'KernelTraceControl.dll'" />
+    </ItemGroup>
+  </Target>
+</Project>

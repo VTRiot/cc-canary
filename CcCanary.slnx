@@ -1,0 +1,17 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CcCanary.Confirm/CcCanary.Confirm.csproj" />
+    <Project Path="src/CcCanary.Core/CcCanary.Core.csproj" />
+    <Project Path="src/CcCanary.Service/CcCanary.Service.csproj" />
+    <Project Path="src/CcCanary.Tray/CcCanary.Tray.csproj" />
+    <Project Path="src/CcCanary.Ui/CcCanary.Ui.csproj" />
+    <Project Path="src/CcCanary.Window/CcCanary.Window.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CcCanary.Core.Tests/CcCanary.Core.Tests.csproj" />
+    <Project Path="tests/CcCanary.Service.Tests/CcCanary.Service.Tests.csproj" />
+    <Project Path="tests/CcCanary.Tray.Tests/CcCanary.Tray.Tests.csproj" />
+    <Project Path="tests/CcCanary.Ui.Tests/CcCanary.Ui.Tests.csproj" />
+    <Project Path="tests/CcCanary.Window.Tests/CcCanary.Window.Tests.csproj" />
+  </Folder>
+</Solution>

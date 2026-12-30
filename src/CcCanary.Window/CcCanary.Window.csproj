@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The first-run guide and the confirmation window (design/gui/v3 and v4). The namespace is CcCanary.Setup: "CcCanary.Window" would hide the type Window. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>CcCanary.Window</AssemblyName>
+    <RootNamespace>CcCanary.Setup</RootNamespace>
+    <ApplicationIcon>..\..\tools\install\art\cccanary.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\CcCanary.Core\CcCanary.Core.csproj" />
+    <ProjectReference Include="..\CcCanary.Ui\CcCanary.Ui.csproj" />
+  </ItemGroup>
+</Project>
