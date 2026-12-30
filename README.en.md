@@ -8,7 +8,7 @@ A Windows background tool that puts decoys at the front of the folders you care 
 
 AI agents sometimes start deleting the wrong place. CC Canary is built to notice and stop that before it reaches your real files, like a canary in a coal mine.
 
-- It does not matter where the deletion comes from: AI agents, PowerShell, Command Prompt, scripts, apps, or your own hands. CC Canary watches what happens to the decoy files, not the text of commands.
+- Besides AI agents, it watches deletions from PowerShell, Command Prompt, scripts and apps, including commands you type yourself. It looks at what happens to the decoy files, not the text of commands. Deletions made in File Explorer are not stopped (see "What it cannot do").
 - You decide what happens next. It never ends a process on its own.
 - It works only on your PC and makes no network connections.
 
@@ -97,6 +97,8 @@ The decoys are named `1000c000` (a folder with 256 files), `ｚ1000c000` (a fold
 - It does not notice deletions that never touch a decoy, such as deleting one file inside a folder or deleting in another order.
 - When a drive root is protected, only the decoys at the root set it off.
 - Some real files may be gone before it notices.
+- It does not freeze File Explorer, because that would also freeze the desktop and the taskbar. It is designed only to notify you when Explorer touches a decoy, and this has not been tested with real Explorer operations yet.
+- Wiping a whole drive root was tested once, on a virtual disk, and was stopped before it reached the real files. It has not been tried on a real C drive.
 - It cannot freeze a process on another PC that deletes over a share.
 - It cannot watch if someone with administrator rights stops the service.
 - It may not trace processes started through scheduled tasks, WMI or services.
