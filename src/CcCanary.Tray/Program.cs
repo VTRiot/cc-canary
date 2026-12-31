@@ -19,8 +19,10 @@ public static class Program
     [STAThread]
     public static int Main(string[] args)
     {
-        var (language, rest) = LanguageChoice.TakeArgument(args);   // first: the words that follow are read as before
-        Words.Set(LanguageChoice.Decide(language, LanguageChoice.ReadFile(LanguageChoice.DefaultFilePath()), CultureInfo.CurrentUICulture));
+        // first: the words that follow are read as before. The installer hands over the language chosen in it (--keep-lang).
+        var (kept, others) = LanguageChoice.TakeAndKeep(args, LanguageChoice.DefaultFilePath(), CultureInfo.CurrentUICulture);
+        var (language, rest) = LanguageChoice.TakeArgument(others);
+        Words.Set(LanguageChoice.Decide(language ?? kept, LanguageChoice.ReadFile(LanguageChoice.DefaultFilePath()), CultureInfo.CurrentUICulture));
         args = rest;
         var pipe = IpcProtocol.DefaultPipeName;
         for (var i = 0; i < args.Length - 1; i++)

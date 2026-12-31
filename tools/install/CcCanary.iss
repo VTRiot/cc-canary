@@ -3,7 +3,7 @@
 ;       常駐の確かめと登録は installer-steps.ps1、囮の片付けとサービスの登録の削除は uninstall.ps1。
 ; /DRehearsal は試験の版: 管理者でない形で、サービス・権限・HKLM・トレイに触らない。
 ; このファイルは BOM つきの UTF-8 にする（でないと日本語の引数が化ける）。
-; 画面の文は [CustomMessages] に日本語と英語で書き、[Code] は CustomMessage で引く。言語は Windows の表示言語で決まる（日本語でなければ英語）。/LANG=japanese・/LANG=english で試せる。
+; 画面の文は [CustomMessages] に日本語と英語で書き、[Code] は CustomMessage で引く。言語は始めの画面で選ぶ（初めて入れる時は Windows の表示言語、更新では前に入れた時の言語が、選んである）。画面を出さない時は /LANG=japanese・/LANG=english で決められる。
 
 #ifndef AppVersion
   #error AppVersion が要ります（build-installer.ps1 が Directory.Build.props から渡します）
@@ -47,9 +47,9 @@ UninstallDisplayIcon={app}\CcCanary.Tray.exe
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 DisableWelcomePage=no
-; 言語は選ばせない。前に入れた時の言語も引き継がない（入れる時の Windows の表示言語に合わせる）。使用条件の同意の文は言語ごと（下の言語の節）
-ShowLanguageDialog=no
-UsePreviousLanguage=no
+; 始めに言語を選んでもらう。選んだ言語は、アプリの設定にもなる（LanguageToKeep）。使用条件の同意の文は言語ごと（下の言語の節）
+ShowLanguageDialog=yes
+UsePreviousLanguage=yes
 ; 入れる場所は選ばせない: 常駐はパソコンでいちばん強い権限（SYSTEM）で動くので、管理者だけが書き換えられる Program Files に置く。
 ; 誰でも書けるフォルダだと、AI などに exe を差し替えられる。代わりに、場所と大きさを「インストール」を押す前の画面に出す（UpdateReadyMemo）
 DisableDirPage=yes
@@ -77,6 +77,8 @@ Name: "english"; MessagesFile: "compiler:Default.isl"; LicenseFile: "{#SourceDir
 Name: "japanese"; MessagesFile: "compiler:Languages\Japanese.isl"; LicenseFile: "{#SourceDir}-list\terms.txt"
 
 [Messages]
+english.SelectLanguageLabel=Select a language.%nIf you change it, the language of the app changes too.
+japanese.SelectLanguageLabel=言語を選んでください。%n変えると、アプリの画面の言語も変わります。
 english.WelcomeLabel2=This will install [name/ver].%n%nCC Canary places decoys at the head of your important folders. When a decoy is deleted, it freezes the process that is deleting and alerts you.%n%nClick Next to continue, or Cancel to exit.
 japanese.WelcomeLabel2=[name/ver] を入れます。%n%n大事なフォルダの先頭に囮（おとり）を置き、囮が消されたら、消している処理をフリーズして知らせます。%n%n続けるには「次へ」、やめるには「キャンセル」を押してください。
 
@@ -184,6 +186,19 @@ var
   IgnoreUnknown: Boolean;
   ReachedRegister: Boolean;
   Registered: Boolean;
+  LanguageBefore: String;
+
+// 前に入れた時の言語（english / japanese。初めてなら空）。入れると書き換わるので、始めに読む
+procedure ReadLanguageBefore();
+begin
+  LanguageBefore := '';
+#ifdef Rehearsal
+  RegQueryStringValue(HKA, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{6F0B7A52-9C1E-4D8B-A3F4-5E2C91D7B0A8}_is1', 'Inno Setup: Language', LanguageBefore);
+#else
+  RegQueryStringValue(HKA, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{B3D4C8E1-2A67-4F19-8C0D-7A95E6F14B32}_is1', 'Inno Setup: Language', LanguageBefore);
+#endif
+  Log('前に入れた時の言語: ' + LanguageBefore + ' / 今回: ' + ActiveLanguage);
+end;
 
 // 台本と exe に渡す言語（画面の言語と同じ）
 function UiLang(): String;
@@ -192,6 +207,17 @@ begin
     Result := 'ja'
   else
     Result := 'en';
+end;
+
+// 選んだ言語を、アプリの設定として残してもらうトレイの引数。残さない時は空:
+// 前と同じ言語の更新（アプリの「言語」で替えた設定を、上書きしない）と、画面なしで言語の指定も無い時（選んでいない）
+function LanguageToKeep(): String;
+begin
+  Result := '';
+  if WizardSilent and (ExpandConstant('{param:LANG|}') = '') then
+    Exit;
+  if CompareText(LanguageBefore, ActiveLanguage) <> 0 then
+    Result := '--keep-lang ' + UiLang();
 end;
 
 // はじめの案内（CcCanary.Window.exe）の引数
@@ -337,6 +363,7 @@ end;
 #ifndef Rehearsal
 function InitializeSetup(): Boolean;
 begin
+  ReadLanguageBefore();
   Result := not OtherRunning('CcCanaryUninstallMutex');
 end;
 #else
@@ -349,6 +376,7 @@ begin
     Exit;
   end;
   Log('試験の版: 管理者でない');
+  ReadLanguageBefore();
   Result := (ExpandConstant('{param:CCCPROBE|0}') <> '1') and (not OtherRunning('CcCanaryUninstallMutex'));
 end;
 #endif
@@ -398,6 +426,7 @@ begin
   if (CurStep = ssDone) and Registered then
   begin
 #ifdef Rehearsal
+    Log('試験の版: トレイの引数: [' + LanguageToKeep() + ']');
     if NeedsGuide() then
     begin
       Log('試験の版: トレイは起こさない。本物ならチュートリアルを開く');
@@ -408,7 +437,7 @@ begin
 #else
     // トレイは、管理者でない元の利用者の権限で起こす
     try
-      TrayStarted := ExecAsOriginalUser(ExpandConstant('{app}\CcCanary.Tray.exe'), '', ExpandConstant('{app}'), SW_SHOWNORMAL, ewNoWait, Code);
+      TrayStarted := ExecAsOriginalUser(ExpandConstant('{app}\CcCanary.Tray.exe'), LanguageToKeep(), ExpandConstant('{app}'), SW_SHOWNORMAL, ewNoWait, Code);
     except
       Log(GetExceptionMessage);
       TrayStarted := False;

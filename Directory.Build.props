@@ -1,7 +1,7 @@
 <Project>
   <PropertyGroup>
     <!-- The one source of the version: the exes and the installer (tools/install/build-installer.ps1) both read it. -->
-    <Version>1.6.0</Version>
+    <Version>1.6.1</Version>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>

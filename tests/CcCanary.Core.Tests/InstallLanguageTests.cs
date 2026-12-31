@@ -76,11 +76,11 @@ public class InstallLanguageTests
     }
 
     [Fact]
-    public void The_installer_follows_the_display_language_and_hands_it_on()
+    public void The_installer_asks_for_the_language_and_hands_it_on()
     {
         string text = string.Join("\n", IssLines());
-        Assert.Contains("\nShowLanguageDialog=no\n", text);
-        Assert.Contains("\nUsePreviousLanguage=no\n", text);
+        Assert.Contains("\nShowLanguageDialog=yes\n", text);
+        Assert.Contains("\nUsePreviousLanguage=yes\n", text);
         // the first one is used for every language that matches none
         Assert.True(text.IndexOf("Name: \"english\"", StringComparison.Ordinal) < text.IndexOf("Name: \"japanese\"", StringComparison.Ordinal));
         Assert.Contains("LicenseFile: \"{#SourceDir}-list\\terms-en.txt\"", text);
@@ -88,6 +88,11 @@ public class InstallLanguageTests
         Assert.Contains("-Lang ' + UiLang()", text);
         Assert.Contains("'案内 --after-setup --lang ' + UiLang()", text);
         Assert.Contains("GuideArgs(), ExpandConstant('{app}')", text);
+        // the tray keeps the choice; the language before is read before the installation writes over it (both forms)
+        Assert.Contains("CcCanary.Tray.exe'), LanguageToKeep(), ExpandConstant('{app}')", text);
+        Assert.Contains("'--keep-lang ' + UiLang()", text);
+        Assert.Equal(2, Regex.Matches(text, @"\n  ReadLanguageBefore\(\);\n").Count);
+        foreach (Match id in Regex.Matches(text, @"\nAppId=\{(\{[0-9A-F-]+\})\n")) Assert.Contains(@"\Uninstall\" + id.Groups[1].Value + "_is1', 'Inno Setup: Language'", text);
     }
 
     // Every Japanese string of the two scripts is the first argument of T, and its English stands beside it.

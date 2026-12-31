@@ -82,6 +82,35 @@ public sealed class LanguageChoiceTests : IDisposable
         Check(["--lang", "en", "--lang", "ja"], "ja");
     }
 
+    // 1.6.1: the language chosen in the installer. "had": what the file holds before (null: no file).
+    [Theory]
+    [InlineData("en", "ja-JP", null, "en", "en")]
+    [InlineData("ja", "en-US", null, "ja", "ja")]
+    [InlineData("ja", "ja-JP", "en", null, "ja")]     // the same as Windows: no file
+    [InlineData("en", "de-DE", "ja", null, "en")]
+    [InlineData("en", "ja-JP", "ja", "en", "en")]
+    [InlineData("xx", "ja-JP", "en", "en", null)]     // not a language: the file is left alone
+    public void The_language_chosen_in_the_installer_becomes_the_setting(string given, string windows, string? had, string? kept, string? value)
+    {
+        string path = Path.Combine(_dir, LanguageChoice.FileName);
+        if (had is not null) File.WriteAllText(path, had);
+        var taken = LanguageChoice.TakeAndKeep(["--show-status", "--keep-lang", given], path, CultureInfo.GetCultureInfo(windows));
+        Assert.Equal(value, taken.Value);
+        Assert.Equal(["--show-status"], taken.Others);
+        Assert.Equal(kept, File.Exists(path) ? File.ReadAllText(path) : null);
+    }
+
+    [Fact]
+    public void Without_a_language_from_the_installer_the_setting_stays_and_a_failed_save_still_gives_the_language()
+    {
+        string path = Path.Combine(_dir, LanguageChoice.FileName);
+        File.WriteAllText(path, "en");
+        foreach (string[] args in new[] { (string[])[], ["--lang", "ja"], ["--keep-lang"] })
+            Assert.Null(LanguageChoice.TakeAndKeep(args, path, CultureInfo.GetCultureInfo("ja-JP")).Value);
+        Assert.Equal("en", File.ReadAllText(path));
+        Assert.Equal("en", LanguageChoice.TakeAndKeep(["--keep-lang", "en"], _dir, CultureInfo.GetCultureInfo("ja-JP")).Value);   // a folder stands there
+    }
+
     [Fact]
     public void The_file_is_in_the_local_folder_of_the_product() =>
         Assert.EndsWith(Path.Combine("CC Canary", "language.txt"), LanguageChoice.DefaultFilePath());

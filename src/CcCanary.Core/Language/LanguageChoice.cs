@@ -10,6 +10,8 @@ namespace CcCanary.Core.Language;
 public static class LanguageChoice
 {
     public const string Argument = "--lang";
+    /// <summary>What the installer starts the tray with, so that the language chosen in its first window becomes the app's setting.</summary>
+    public const string KeepArgument = "--keep-lang";
     public const string FileName = "language.txt";
 
     // "ja" or "en" with a line break and some blanks around it. A longer file is not ours.
@@ -71,13 +73,27 @@ public static class LanguageChoice
     }
 
     /// <summary>Takes "--lang value" out of a command line, so that the rest can be read as before. The value is not checked here (Decide does).</summary>
-    public static (string? Value, string[] Others) TakeArgument(IReadOnlyList<string> args)
+    public static (string? Value, string[] Others) TakeArgument(IReadOnlyList<string> args) => Take(args, Argument);
+
+    /// <summary>
+    /// Takes "--keep-lang value" out of a command line and keeps the value in the file; the same language as Windows is kept as "as Windows" (no file).
+    /// Returns the value (null: not given, or neither "ja" nor "en"; the file is then left alone), also when it could not be kept.
+    /// </summary>
+    public static (string? Value, string[] Others) TakeAndKeep(IReadOnlyList<string> args, string path, CultureInfo windowsUi)
+    {
+        var (value, rest) = Take(args, KeepArgument);
+        if (Parse(value) is not { } chosen) return (null, rest);
+        Save(path, chosen == Decide(null, null, windowsUi) ? null : chosen);
+        return (Words.Code(chosen), rest);
+    }
+
+    private static (string? Value, string[] Others) Take(IReadOnlyList<string> args, string name)
     {
         string? value = null;
         var rest = new List<string>(args.Count);
         for (int i = 0; i < args.Count; i++)
         {
-            if (args[i] != Argument) rest.Add(args[i]);
+            if (args[i] != name) rest.Add(args[i]);
             else if (i + 1 < args.Count) value = args[++i];
         }
         return (value, rest.ToArray());

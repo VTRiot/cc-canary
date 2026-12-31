@@ -15,7 +15,7 @@ AI agents sometimes start deleting the wrong place. CC Canary is built to notice
 > [!WARNING]
 > CC Canary is not a backup. It cannot bring deleted files back, and it cannot notice every deletion. Read "What it cannot do" first.
 
-> The app and its installer are in English and Japanese. They follow your Windows display language. You can change the app's language in Advanced settings; to run the installer in English on a Japanese Windows, start it with `/LANG=english`.
+> The app and its installer are in English and Japanese. The installer asks which one to use when it starts. You can change the app's language later in Advanced settings.
 
 ## How it works
 
