@@ -2,13 +2,14 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using CcCanary.Core.Confirm;
+using CcCanary.Core.Language;
 using CcCanary.Ui;
 using HorizontalAlignment = System.Windows.HorizontalAlignment;
 
 namespace CcCanary.Setup;
 
 /// <summary>
-/// The confirmation window: the lines of <see cref="ConfirmFlow"/> in order, its questions as a field or buttons, then the result and "閉じる".
+/// The confirmation window: the lines of <see cref="ConfirmFlow"/> in order, its questions as a field or buttons, then the result and a close button.
 /// Everything it shows fills a <see cref="CanaryShell"/>; call it on the thread of that shell.
 /// </summary>
 public sealed class ConfirmView
@@ -65,7 +66,7 @@ public sealed class ConfirmView
         catch (Exception e) when (e is not OutOfMemoryException)
         {
             // the kind of failure only: a message could carry what was typed
-            _console.WriteLine("途中で失敗しました（" + e.GetType().Name + "）。状態を確かめてください。");
+            _console.WriteLine(Words.T("途中で失敗しました（{0}）。状態を確かめてください。", e.GetType().Name));
             code = 1;
         }
         await _dispatcher.InvokeAsync(() => Finish(code));
@@ -83,11 +84,11 @@ public sealed class ConfirmView
     {
         var (title, glyph) = _options.Mode switch
         {
-            ConfirmMode.AddPlace => ("場所を足す", Glyph.Folder),
-            ConfirmMode.RemovePlace => ("場所を外す", Glyph.Folder),
-            ConfirmMode.SetPassword => ("パスワード", Glyph.Lock),
-            ConfirmMode.SetAttribution or ConfirmMode.ResetAttribution => ("照合の幅", Glyph.Clock),
-            _ => ("確認", Glyph.ShieldCheck),
+            ConfirmMode.AddPlace => (Words.T("場所を足す"), Glyph.Folder),
+            ConfirmMode.RemovePlace => (Words.T("場所を外す"), Glyph.Folder),
+            ConfirmMode.SetPassword => (Words.T("パスワード"), Glyph.Lock),
+            ConfirmMode.SetAttribution or ConfirmMode.ResetAttribution => (Words.T("照合の幅"), Glyph.Clock),
+            _ => (Words.T("確認"), Glyph.ShieldCheck),
         };
         if (!IsWarning(_options))
         {
@@ -98,10 +99,10 @@ public sealed class ConfirmView
         _shell.Corner = null;
         var bubble = Kit.Bubble(said ?? _options.Mode switch
         {
-            ConfirmMode.Terminate => "終了するプロセスを確かめてください",
-            ConfirmMode.Unfreeze => "誤報なら、フリーズを解除して動かします",
-            ConfirmMode.Acknowledge => "残る危険を確かめて答えてください",
-            _ => "どうするかを選んでください",
+            ConfirmMode.Terminate => Words.T("終了するプロセスを確かめてください"),
+            ConfirmMode.Unfreeze => Words.T("誤報なら、フリーズを解除して動かします"),
+            ConfirmMode.Acknowledge => Words.T("残る危険を確かめて答えてください"),
+            _ => Words.T("どうするかを選んでください"),
         });
         var row = new Grid { Margin = new Thickness(0, 14, 0, 0) };
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -113,12 +114,18 @@ public sealed class ConfirmView
         _shell.Header = row;
     }
 
-    private static readonly string[] MenuLines = ["  1 = ", "  2 = ", "  3 = "];
+    // The menu's numbered lines as the flow words them now: whole lines, so that nothing depends on the shape of a sentence.
+    private static string[] MenuLines =>
+    [
+        Words.T("  1 = 終了する"),
+        Words.T("  2 = 誤報なのでフリーズを解除する"),
+        Words.T("  3 = 残る危険を承知で進める（承知が要る検知を見て、承知するか選ぶ）"),
+    ];
 
     private void Say(string text)
     {
         // the menu's numbered lines are the buttons here
-        if (string.IsNullOrWhiteSpace(text) || MenuLines.Any(m => text.StartsWith(m, StringComparison.Ordinal))) return;
+        if (string.IsNullOrWhiteSpace(text) || MenuLines.Contains(text)) return;
         _lines.Children.Add(Kit.Text(text, margin: new Thickness(0, _lines.Children.Count == 0 ? 0 : 10, 0, 0)));
         _scroll.ScrollToEnd();
     }
@@ -126,7 +133,7 @@ public sealed class ConfirmView
     private void Waiting()
     {
         _asking.Child = null;
-        var working = Parts.Working("サービスの返事を待っています…");
+        var working = Parts.Working(Words.T("サービスの返事を待っています…"));
         working.Margin = new Thickness(0, 0, 0, 20);
         _shell.Footer = working;
     }
@@ -157,32 +164,32 @@ public sealed class ConfirmView
                 System.Windows.Automation.AutomationProperties.SetName(field, question.Text);
                 Secret = field;
                 _asking.Child = Kit.Card(Kit.Column(14, words, field));
-                Add(Kit.PrimaryButton(question.Action ?? "次へ"), () =>
+                Add(Kit.PrimaryButton(question.Action ?? Words.T("次へ")), () =>
                 {
                     var typed = field.Password;
                     field.Clear();
                     Answer(question, typed);
                 }).IsDefault = true;
-                Add(Kit.SecondaryButton("やめる"), () => GiveUp(question)).IsCancel = true;
+                Add(Kit.SecondaryButton(Words.T("やめる")), () => GiveUp(question)).IsCancel = true;
                 field.Loaded += (_, _) => field.Focus();
                 break;
             case AskKind.YesNo:
                 _asking.Child = Kit.Card(words);
-                Add(Kit.SecondaryButton("進める"), () => Answer(question, "y"));
+                Add(Kit.SecondaryButton(Words.T("進める")), () => Answer(question, "y"));
                 // Enter and Esc both answer no (with several detections the next question may follow, so it does not say "stop")
-                focus = Add(Kit.PrimaryButton("進めない"), () => Answer(question, ""));
+                focus = Add(Kit.PrimaryButton(Words.T("進めない")), () => Answer(question, ""));
                 focus.IsDefault = focus.IsCancel = true;
                 break;
             default:
                 _asking.Child = Kit.Card(words);
-                Add(Kit.EndButton("終了する"), () => Answer(question, "1"));
-                Add(Kit.LetGoButton("誤報なのでフリーズを解除する"), () => Answer(question, "2"));
-                Add(Kit.SecondaryButton("残る危険を承知で進める"), () => Answer(question, "3"));
-                focus = Add(Kit.SecondaryButton("やめる"), () => GiveUp(question));
+                Add(Kit.EndButton(Words.T("終了する")), () => Answer(question, "1"));
+                Add(Kit.LetGoButton(Words.T("誤報なのでフリーズを解除する")), () => Answer(question, "2"));
+                Add(Kit.SecondaryButton(Words.T("残る危険を承知で進める")), () => Answer(question, "3"));
+                focus = Add(Kit.SecondaryButton(Words.T("やめる")), () => GiveUp(question));
                 focus.IsDefault = focus.IsCancel = true;
                 break;
         }
-        _shell.Footer = Kit.Line(Metrics.ButtonGap, [.. buttons]);
+        ShowButtons(buttons);
         _scroll.ScrollToEnd();
         Parts.Arm(_armDelay, () =>
         {
@@ -190,6 +197,17 @@ public sealed class ConfirmView
             foreach (var b in buttons) b.IsEnabled = true;
             focus?.Focus();
         });
+    }
+
+    // One row, or two for the four choices: in one row the last button does not fit the design.
+    private void ShowButtons(List<Button> buttons)
+    {
+        var row = Kit.Line(Metrics.ButtonGap, [.. buttons]);
+        _shell.Footer = row;   // in the shell first: the buttons take their size from its styles
+        if (buttons.Count < 4) return;
+        row.Children.Clear();
+        foreach (var button in buttons) button.ClearValue(FrameworkElement.MarginProperty);   // the gaps are set again below
+        _shell.Footer = Kit.Column(Metrics.Gap / 2, Kit.Line(Metrics.ButtonGap, buttons[0], buttons[1]), Kit.Line(Metrics.ButtonGap, buttons[2], buttons[3]));
     }
 
     private void Answer(Ask question, string value)
@@ -219,18 +237,18 @@ public sealed class ConfirmView
         Secret = null;
         ExitCode = code;
         if (IsWarning(_options) && code is (0 or ConfirmFlow.NothingExitCode))
-            DrawHeader(code != 0 ? "変えた物はありません" : "片付きました");   // who, and what became of each, is said below (it may also be "left as it is")
+            DrawHeader(code != 0 ? Words.T("変えた物はありません") : Words.T("片付きました"));   // who, and what became of each, is said below (it may also be "left as it is")
         var (glyph, colour, words) = code switch
         {
-            0 => (Glyph.ShieldCheck, Keys.Good, "できました"),
-            1 when _gaveUp => (Glyph.Check, Keys.Muted, "やめました。何も変えていません"),
-            2 => (Glyph.Error, Keys.Danger, "できませんでした。PC を再起動してください。直らなければ、インストーラをもう一度実行してください。"),
-            ConfirmFlow.HeldExitCode => (Glyph.Warning, Keys.Caution, "フリーズの対象にしたプロセスがあります"),
-            ConfirmFlow.NothingExitCode => (Glyph.Check, Keys.Muted, "何もしていません"),
-            _ => (Glyph.Error, Keys.Danger, "できませんでした。上の文を見てください。もう一度する時は、閉じてから、右下のアイコンで開き直します"),
+            0 => (Glyph.ShieldCheck, Keys.Good, Words.T("できました")),
+            1 when _gaveUp => (Glyph.Check, Keys.Muted, Words.T("やめました。何も変えていません")),
+            2 => (Glyph.Error, Keys.Danger, Words.T("できませんでした。PC を再起動してください。直らなければ、インストーラをもう一度実行してください。")),
+            ConfirmFlow.HeldExitCode => (Glyph.Warning, Keys.Caution, Words.T("フリーズの対象にしたプロセスがあります")),
+            ConfirmFlow.NothingExitCode => (Glyph.Check, Keys.Muted, Words.T("何もしていません")),
+            _ => (Glyph.Error, Keys.Danger, Words.T("できませんでした。上の文を見てください。もう一度する時は、閉じてから、右下のアイコンで開き直します")),
         };
         _asking.Child = Kit.Card(Kit.IconLine(glyph, words, Metrics.TitleText, colour, 48));
-        var close = Kit.PrimaryButton("閉じる", click: () => CloseRequested?.Invoke());
+        var close = Kit.PrimaryButton(Words.T("閉じる"), click: () => CloseRequested?.Invoke());
         close.MinWidth = 300;
         close.HorizontalAlignment = HorizontalAlignment.Left;
         close.IsDefault = close.IsCancel = true;

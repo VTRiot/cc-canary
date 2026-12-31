@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using CcCanary.Core.Language;
 using CcCanary.Core.State;
 
 namespace CcCanary.Ui;
@@ -13,7 +14,8 @@ public static class Art
 {
     private static readonly Dictionary<string, BitmapSource> Cache = [];
 
-    public static ImageSource Canary(CanaryPose pose) => Load("canary_" + pose.ToString().ToLowerInvariant() + ".png");
+    public static ImageSource Canary(CanaryPose pose) =>   // the card the canary puts down has a word on it: "おとり" or "DECOY"
+        Load("canary_" + pose.ToString().ToLowerInvariant() + (pose == CanaryPose.Decoy && Words.Current == UiLanguage.English ? "_en" : "") + ".png");
     /// <summary>1.4.1: the canary has just frozen a small purple monster in a block of ice. Only for "everybody was confirmed frozen".</summary>
     public static ImageSource Freeze => Load("canary_freeze.png");
     public static ImageSource Smoke(CanaryTone tone) => Load(tone == CanaryTone.Alert ? "smoke_alert.png" : "smoke_rainbow.png");

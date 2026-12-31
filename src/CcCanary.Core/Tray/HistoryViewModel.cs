@@ -1,5 +1,6 @@
 using System.Globalization;
 using CcCanary.Core.Ipc;
+using CcCanary.Core.Language;
 using CcCanary.Core.State;
 
 namespace CcCanary.Core.Tray;
@@ -37,7 +38,16 @@ public sealed record HistoryScreenState(HistoryOutcomeKind Outcome, HistoryRespo
 }
 
 /// <summary>One day. Count: the new records (0 = no bar). Main: under or instead of the bar. Extra: said beside it. Watched null = the watched time cannot be used (no band).</summary>
-public sealed record HistoryDay(string Date, int Count, string Main, IReadOnlyList<string> Extra, string? Watched, double WatchedShare);
+public sealed record HistoryDay(string Date, int Count, string Main, IReadOnlyList<string> Extra, string? Watched, double WatchedShare)
+{
+    /// <summary>Which of the longer sentences these are, for the screen that breaks them in two (it does not read the words).</summary>
+    public DayWords MainKind { get; init; }
+    /// <summary>One for each line of Extra.</summary>
+    public IReadOnlyList<DayWords> ExtraKinds { get; init; } = [];
+    public DayWords WatchedKind { get; init; }
+}
+
+public enum DayWords { Other, NotShown, Carried, More, NotWatched }
 
 public sealed record HistoryRow(string When, string? Resumed, string Place, string Verdict, string End);
 
@@ -56,16 +66,16 @@ public sealed record HistoryViewModel(
     string? UnwrittenLine = null,
     string? UnreachableLine = null)
 {
-    public const string ReadingLine = "読み込んでいます";
-    public const string NotConnectedLine = "見張りのサービスに繋がりません";
-    public const string OldServiceLine = "この版のサービスには履歴がありません";
-    public const string UnavailableLine = "いまは読めません";
-    public const string NoRecords = "検知の記録はありません";
-    public const string NothingToShow = "出せる記録がありません";
-    public const string CarriedDay = "前の検知の続き";
-    public const string Unreachable = "いま見張りのサービスに繋がりません";
-    public const string BeforeUnreachable = "（繋がらなくなる前の知らせです）";
-    public const string Explanation = "ここに出るのは、版 1.4 以降で見つけた検知だけです。下の帯は、CC Canary が守る場所を全部見張れていると判断していた時間です。PC が切れていた時間・見張れていない場所があった時間は入りません。「続き」は、サービスが再起動した後も片付けが続いていた検知です。「前の検知の続き」は、前の日からの検知がまだ続いていた日です（件数には数えません）";
+    public static string ReadingLine => Words.T("読み込んでいます");
+    public static string NotConnectedLine => Words.T("見張りのサービスに繋がりません");
+    public static string OldServiceLine => Words.T("この版のサービスには履歴がありません");
+    public static string UnavailableLine => Words.T("いまは読めません");
+    public static string NoRecords => Words.T("検知の記録はありません");
+    public static string NothingToShow => Words.T("出せる記録がありません");
+    public static string CarriedDay => Words.T("前の検知の続き");
+    public static string Unreachable => Words.T("いま見張りのサービスに繋がりません");
+    public static string BeforeUnreachable => Words.T("（繋がらなくなる前の知らせです）");
+    public static string Explanation => Words.T("ここに出るのは、版 1.4 以降で見つけた検知だけです。下の帯は、CC Canary が守る場所を全部見張れていると判断していた時間です。PC が切れていた時間・見張れていない場所があった時間は入りません。「続き」は、サービスが再起動した後も片付けが続いていた検知です。「前の検知の続き」は、前の日からの検知がまだ続いていた日です（件数には数えません）");
 
     public const int DaysShown = 14, DaysKept = 35, RowsShown = 50;
     /// <summary>How many days back the last of the 14 days shown is, per page (the newest first). The last page overlaps: 35 days are kept.</summary>
@@ -85,10 +95,10 @@ public sealed record HistoryViewModel(
         string? status = state.Outcome switch
         {
             HistoryOutcomeKind.Reading => data is null ? ReadingLine : null,
-            HistoryOutcomeKind.NotConnected => data is null ? NotConnectedLine : NotConnectedLine + "（" + Hm(data.AnsweredAt) + " に読んだ内容です）",
+            HistoryOutcomeKind.NotConnected => data is null ? NotConnectedLine : Words.T("見張りのサービスに繋がりません（{0} に読んだ内容です）", Hm(data.AnsweredAt)),
             HistoryOutcomeKind.OldService => OldServiceLine,
             HistoryOutcomeKind.UnknownVersion => UnavailableLine,
-            HistoryOutcomeKind.Unavailable => data is null ? UnavailableLine : UnavailableLine + "（" + Hm(data.AnsweredAt) + " に読んだ内容です）",
+            HistoryOutcomeKind.Unavailable => data is null ? UnavailableLine : Words.T("いまは読めません（{0} に読んだ内容です）", Hm(data.AnsweredAt)),
             _ => null,
         };
         // (when the reading itself could not connect, its own line says it already)
@@ -101,21 +111,23 @@ public sealed record HistoryViewModel(
         DateTimeOffset? last = items.Select(LastRang).Max();
         var days = DaysOf(data, items, tz, Math.Clamp(dayPage, 0, DayPages.Count - 1));
         var rows = items.Select(i => Row(i, tz, now.Year)).ToList();
-        string? notShown = data.NotShown > 0 ? "ほかに " + data.NotShown + " 件あります（ここには出していません）" : null;
-        string? unreadable = data.Unreadable > 0 ? "読めなかった記録 " + data.Unreadable + " 件" : null;
-        string? unwritten = data.Unwritten > 0 ? "記録に書けていない検知が " + data.Unwritten + " 件あります。ディスクの空きを確かめてください" : null;
+        string? notShown = data.NotShown > 0 ? Words.T("ほかに {0} 件あります（ここには出していません）", data.NotShown) : null;
+        string? unreadable = data.Unreadable > 0 ? Words.T("読めなかった記録 {0} 件", data.Unreadable) : null;
+        string? unwritten = data.Unwritten > 0 ? Words.T("記録に書けていない検知が {0} 件あります。ディスクの空きを確かめてください", data.Unwritten) : null;
         string? empty = rows.Count > 0 ? null : notShown is null && unreadable is null && unwritten is null ? NoRecords : NothingToShow;
         string? gap = Gap(places);
         if (unreachable && gap != null) gap += BeforeUnreachable;
         return new(
             status,
-            last is { } rang ? (data.Unreadable > 0 || data.Unwritten > 0 ? "読めた中で最後に鳴った時刻 " : "最後に鳴った時刻 ") + When(Local(rang), now.Year) : null,
+            last is not { } rang ? null
+                : data.Unreadable > 0 || data.Unwritten > 0 ? Words.T("読めた中で最後に鳴った時刻 {0}", When(Local(rang), now.Year))
+                : Words.T("最後に鳴った時刻 {0}", When(Local(rang), now.Year)),
             days,
-            days[0].Date + " から " + days[^1].Date,
-            WatchedUsable(data) ? null : "見張りの時間は読めませんでした",
+            Words.T("{0} から {1}", days[0].Date, days[^1].Date),
+            WatchedUsable(data) ? null : Words.T("見張りの時間は読めませんでした"),
             rows, empty, notShown, unreadable,
             gap,
-            Hm(data.AnsweredAt) + " に読みました",
+            Words.T("{0} に読みました", Hm(data.AnsweredAt)),
             unwritten, lost);
     }
 
@@ -161,22 +173,26 @@ public sealed record HistoryViewModel(
             // the records left out are older than the ones shown: they may belong to the oldest day shown and to any before it
             bool more = data.NotShown > 0 && (oldestShown is null || day <= oldestShown);
             var extra = new List<string>();
+            var extraKinds = new List<DayWords>();
+            void Add(string line, DayWords kind) { extra.Add(line); extraKinds.Add(kind); }
             string main;
+            var mainKind = DayWords.Other;
             if (fresh > 0)
             {
-                main = fresh + "件";
-                if (resumed > 0) extra.Add("＋続き");
-                if (more) extra.Add("ほかにもあります");
+                main = Words.T("{0}件", fresh);
+                if (resumed > 0) Add(Words.T("＋続き"), DayWords.Other);
+                if (more) Add(Words.T("ほかにもあります"), DayWords.More);
             }
             else if (resumed > 0)
             {
-                main = "続き";
-                if (more) extra.Add("ほかにもあります");
+                main = Words.T("続き");
+                if (more) Add(Words.T("ほかにもあります"), DayWords.More);
             }
-            else if (carried.Any(c => day > c.After && day <= c.Until)) main = CarriedDay;   // not counted: no bar
-            else main = more ? "出していません" : "記録なし";
+            else if (carried.Any(c => day > c.After && day <= c.Until)) (main, mainKind) = (CarriedDay, DayWords.Carried);   // not counted: no bar
+            else (main, mainKind) = more ? (Words.T("出していません"), DayWords.NotShown) : (Words.T("記録なし"), DayWords.Other);
 
             string? watched = null;
+            var watchedKind = DayWords.Other;
             double share = 0;
             if (WatchedUsable(data))
             {
@@ -185,9 +201,10 @@ public sealed record HistoryViewModel(
                 double length = (end - from).TotalMinutes;
                 share = minutes == 0 ? 0 : length <= 0 ? 1 : Math.Min(1, minutes / length);
                 // whole hours, cut off (the service's minutes are rounded up for each 15 minute slot)
-                watched = minutes == 0 ? "見張りの記録なし" : minutes < 60 ? "1時間未満" : minutes / 60 + "時間";
+                if (minutes == 0) (watched, watchedKind) = (Words.T("見張りの記録なし"), DayWords.NotWatched);
+                else watched = minutes < 60 ? Words.T("1時間未満") : Words.T("{0}時間", minutes / 60);
             }
-            made.Add(new HistoryDay(day.ToString("MM/dd", CultureInfo.InvariantCulture), fresh, main, extra, watched, share));
+            made.Add(new HistoryDay(day.ToString("MM/dd", CultureInfo.InvariantCulture), fresh, main, extra, watched, share) { MainKind = mainKind, ExtraKinds = extraKinds, WatchedKind = watchedKind });
         }
         return made;
     }
@@ -226,31 +243,33 @@ public sealed record HistoryViewModel(
             return local.Date == at.Date ? local.ToString("HH:mm", CultureInfo.InvariantCulture) : When(local, thisYear);
         }
 
-        string place = i.Places.Count == 0 ? "場所の記録なし"
-            : SafeText.Clean(i.Places[0]) + (i.PlacesTotal > 1 ? " ほか " + (i.PlacesTotal - 1) + " か所" : "");
+        string place = i.Places.Count == 0 ? Words.T("場所の記録なし")
+            : i.PlacesTotal > 1 ? Words.T("{0} ほか {1} か所", SafeText.Clean(i.Places[0]), i.PlacesTotal - 1) : SafeText.Clean(i.Places[0]);
 
         var verdicts = i.Verdicts.Select(v =>
         {
-            string kind = v.Kind switch { "AI" => "AI エージェント", "Script" => "スクリプト", _ => "不明" };
-            if (string.IsNullOrEmpty(v.Name)) return kind;
+            string? known = v.Kind switch { "AI" => Words.T("AI エージェント"), "Script" => Words.T("スクリプト"), _ => null };
+            if (string.IsNullOrEmpty(v.Name)) return known ?? Words.T("不明");
             // 1.4.1: a name with no kind = the one opponent is known, what it is (AI or a script) is not
-            return (kind == "不明" ? "AI か台本か不明" : kind) + "（" + SafeText.Clean(v.Name) + "）";
+            return Words.T("{0}（{1}）", known ?? Words.T("AI か台本か不明"), SafeText.Clean(DetectionViewModel.PartyName(v.Name)));
         }).ToList();
-        if (i.VerdictsTotal > verdicts.Count && verdicts.Count > 0) verdicts.Add("ほか " + (i.VerdictsTotal - verdicts.Count));
-        string verdict = verdicts.Count == 0 ? "不明" : string.Join("・", verdicts);
+        if (i.VerdictsTotal > verdicts.Count && verdicts.Count > 0) verdicts.Add(Words.T("ほか {0}", i.VerdictsTotal - verdicts.Count));
+        string verdict = verdicts.Count == 0 ? Words.T("不明") : string.Join(Words.T("・"), verdicts);
 
         var o = i.Outcomes;
-        var parts = new (int N, string Name, string After)[]
+        var parts = new (int N, string Said)[]
         {
-            (o.Terminated, "終了", ""), (o.Unfrozen, "フリーズ解除", ""), (o.Gone, "もう居ない", ""), (o.LeftRunning, "フリーズしないまま承知", ""),
-            (o.FrozenYet, "まだ", "（フリーズ中）"), (o.NotFrozenYet, "まだ", "（フリーズしていない）"), (o.NoBreakdown, "内訳なし", ""),
-        }.Where(p => p.N > 0).Select(p => p.Name + " " + p.N + p.After).ToList();
-        string how = parts.Count == 0 ? "フリーズの対象にした相手の記録なし" : string.Join("・", parts);
+            (o.Terminated, Words.T("終了 {0}", o.Terminated)), (o.Unfrozen, Words.T("フリーズ解除 {0}", o.Unfrozen)), (o.Gone, Words.T("もう居ない {0}", o.Gone)),
+            (o.LeftRunning, Words.T("フリーズしないまま承知 {0}", o.LeftRunning)), (o.FrozenYet, Words.T("まだ {0}（フリーズ中）", o.FrozenYet)),
+            (o.NotFrozenYet, Words.T("まだ {0}（フリーズしていない）", o.NotFrozenYet)), (o.NoBreakdown, Words.T("内訳なし {0}", o.NoBreakdown)),
+        }.Where(p => p.N > 0).Select(p => p.Said).ToList();
+        string how = parts.Count == 0 ? Words.T("フリーズの対象にした相手の記録なし") : string.Join(Words.T("・"), parts);
 
         string end = i.EndedAt is { } ended
-            ? parts.Count == 0 ? how : how + "（" + Later(ended) + " に終わり）"
-            : "終わりの記録なし。" + Later(i.SavedAt) + " の時点：" + how + (i.AwaitingAck ? "・承知待ち" : "");
-        return new HistoryRow(When(at, thisYear), i.Resumed ? "再起動の後の続き" : null, place, verdict, end);
+            ? parts.Count == 0 ? how : Words.T("{0}（{1} に終わり）", how, Later(ended))
+            : i.AwaitingAck ? Words.T("終わりの記録なし。{0} の時点：{1}・承知待ち", Later(i.SavedAt), how)
+            : Words.T("終わりの記録なし。{0} の時点：{1}", Later(i.SavedAt), how);
+        return new HistoryRow(When(at, thisYear), i.Resumed ? Words.T("再起動の後の続き") : null, place, verdict, end);
     }
 
     /// <summary>Said while some place is not watched now (from the status answer): that time is not counted.</summary>
@@ -258,7 +277,8 @@ public sealed record HistoryViewModel(
     {
         var gaps = places?.Where(p => p.State is PlaceState.P3PartialGap or PlaceState.P4CannotPlace or PlaceState.P7Unknown).ToList();
         if (gaps is not { Count: > 0 }) return null;
-        string names = string.Join("、", gaps.Take(3).Select(p => SafeText.Clean(p.Path))) + (gaps.Count > 3 ? " ほか " + (gaps.Count - 3) + " か所" : "");
-        return "見張れていない場所があるため、今は見張りの時間に入っていません：" + names + "。数えるのは、全部の場所を見張れている間だけです。もう使わない場所は、一覧から外してください";
+        string names = string.Join(Words.T("、"), gaps.Take(3).Select(p => SafeText.Clean(p.Path)));
+        if (gaps.Count > 3) names = Words.T("{0} ほか {1} か所", names, gaps.Count - 3);
+        return Words.T("見張れていない場所があるため、今は見張りの時間に入っていません：{0}。数えるのは、全部の場所を見張れている間だけです。もう使わない場所は、一覧から外してください", names);
     }
 }

@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
+using CcCanary.Core.Language;
 using CcCanary.Ui;
 
 namespace CcCanary.Setup;
@@ -22,7 +23,7 @@ internal static class Parts
         return line;
     }
 
-    /// <summary>The paper bag marked "おとり" of the pictures.</summary>
+    /// <summary>The paper bag of the pictures, marked as a decoy.</summary>
     public static FrameworkElement DecoyBag(double height)
     {
         var paper = Theme.Solid("#F8ECDC");
@@ -35,7 +36,9 @@ internal static class Parts
         Canvas.SetLeft(ring, 25);
         Canvas.SetTop(ring, 46);
         canvas.Children.Add(ring);
-        var word = new TextBlock { Text = "おとり", FontSize = 27, FontWeight = FontWeights.Black, Foreground = red, Width = 88, TextAlignment = TextAlignment.Center };
+        var said = Words.T("おとり");
+        // a longer word than the Japanese one is set smaller, to stay inside the ring
+        var word = new TextBlock { Text = said, FontSize = said.Length > 3 ? 22 : 27, FontWeight = FontWeights.Black, Foreground = red, Width = 88, TextAlignment = TextAlignment.Center };
         Canvas.SetLeft(word, 25);
         Canvas.SetTop(word, 72);
         canvas.Children.Add(word);

@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using CcCanary.Core.Language;
 using CcCanary.Core.State;
 using CcCanary.Core.Tray;
 using CcCanary.Ui;
@@ -14,17 +15,17 @@ namespace CcCanary.Tray;
 // All words come from StatusViewModel. What the service does not tell (detections in the last hour, "check again", search, sort, where a ring was) is left out.
 public sealed class StatusWindow : PageView
 {
-    public const string Tutorial = "チュートリアル";
-    public const string GuideButton = Tutorial + "を開く";
-    public const string AddButton = "場所を足す";
-    public const string RemoveButton = "外す";
-    public const string OpenButton = "フォルダを開く";
-    public const string ServicesButton = "サービスの状態を見る";
-    public const string DetectionButton = "検知アラートを開く";
-    public const string AgreeButton = "承知しました";
-    public const string FixButton = "対策します";
-    public const string ConfirmingLine = "囮が鳴りました。検知かどうかを判定しています";
-    public const string NextStepLine = "PC を再起動してください。それでも繋がらない時は、インストーラをもう一度実行してください";
+    public static string Tutorial => Words.T("チュートリアル");
+    public static string GuideButton => Words.T("チュートリアルを開く");
+    public static string AddButton => Words.T("場所を足す");
+    public static string RemoveButton => Words.T("外す");
+    public static string OpenButton => Words.T("フォルダを開く");
+    public static string ServicesButton => Words.T("サービスの状態を見る");
+    public static string DetectionButton => Words.T("検知アラートを開く");
+    public static string AgreeButton => Words.T("承知しました");
+    public static string FixButton => Words.T("対策します");
+    public static string ConfirmingLine => Words.T("囮が鳴りました。検知かどうかを判定しています");
+    public static string NextStepLine => Words.T("PC を再起動してください。それでも繋がらない時は、インストーラをもう一度実行してください");
 
     /// <summary>"場所を足す" pressed (the tray opens the window that picks the folder).</summary>
     public Action? AddPlaceRequested { get; set; }
@@ -64,7 +65,7 @@ public sealed class StatusWindow : PageView
     public void Update(StatusViewModel vm)
     {
         // Built again only when something but the time of the answer changed: this window is updated every few seconds, and a button replaced between press and release loses the click.
-        string key = System.Text.Json.JsonSerializer.Serialize(vm with { ServiceLine = "" });
+        string key = Words.Current + System.Text.Json.JsonSerializer.Serialize(vm with { ServiceLine = "" });
         if (key == _shown) { if (_serviceLine != null) _serviceLine.Text = vm.ServiceLine; return; }
         _shown = key;
         _serviceLine = null;
@@ -148,10 +149,10 @@ public sealed class StatusWindow : PageView
         // The counts by state, and at the far end of the same line which service answered and when.
         var c = vm.Counts;
         var chips = vm.Rows.Count == 0 ? null : Kit.Line(14,
-            Kit.Chip(Glyph.ShieldCheck, Keys.Good, "見張れている " + c.Watching),
-            Kit.Chip(Glyph.Warning, Keys.Caution, "一部欠け " + c.Partial),
-            Kit.Chip(Glyph.Error, Keys.Danger, "見張れていない " + c.NotWatching),
-            c.Other > 0 ? Kit.Chip(Glyph.Clock, Keys.Muted, "そのほか " + c.Other) : null);
+            Kit.Chip(Glyph.ShieldCheck, Keys.Good, Words.T("見張れている {0}", c.Watching)),
+            Kit.Chip(Glyph.Warning, Keys.Caution, Words.T("一部欠け {0}", c.Partial)),
+            Kit.Chip(Glyph.Error, Keys.Danger, Words.T("見張れていない {0}", c.NotWatching)),
+            c.Other > 0 ? Kit.Chip(Glyph.Clock, Keys.Muted, Words.T("そのほか {0}", c.Other)) : null);
         var service = _serviceLine = Kit.Text(vm.ServiceLine, Metrics.SmallText - 4, Keys.Muted);
         service.HorizontalAlignment = HorizontalAlignment.Right;
         service.VerticalAlignment = VerticalAlignment.Bottom;
@@ -189,13 +190,13 @@ public sealed class StatusWindow : PageView
 
     private static Border Gaps(IReadOnlyList<PlaceRow> gaps)
     {
-        var lines = Kit.Column(6, [.. gaps.Select(g => (UIElement)Kit.IconLine(Glyph.Warning, g.Path + "　" + (g.GapReason ?? g.StateName), Metrics.SmallText + 2, Keys.Caution, 30))]);
-        return Kit.Card(Kit.Column(8, Kit.Text("欠けている場所と理由", Metrics.Text, bold: true), lines), new Thickness(24, 12, 24, 12));
+        var lines = Kit.Column(6, [.. gaps.Select(g => (UIElement)Kit.IconLine(Glyph.Warning, Words.T("{0}　{1}", g.Path, g.GapReason ?? g.StateName), Metrics.SmallText + 2, Keys.Caution, 30))]);
+        return Kit.Card(Kit.Column(8, Kit.Text(Words.T("欠けている場所と理由"), Metrics.Text, bold: true), lines), new Thickness(24, 12, 24, 12));
     }
 
     private Border Places(StatusViewModel vm, bool showReason) => Kit.Table(
         [new(2.7, GridUnitType.Star), new(2.4, GridUnitType.Star), new(2.0, GridUnitType.Star), new(2.4, GridUnitType.Star), new(3.0, GridUnitType.Star)],
-        ["場所", "状態", "使える囮", "最後に確かめた時刻", "操作"],
+        [Words.T("場所"), Words.T("状態"), Words.T("使える囮"), Words.T("最後に確かめた時刻"), Words.T("操作")],
         vm.Rows.Select(r =>
         {
             var (glyph, colour) = r.State switch
@@ -215,8 +216,7 @@ public sealed class StatusWindow : PageView
             var state = Kit.Column(2,
                 Kit.Line(10, Kit.Icon(glyph, 30, colour), Kit.Text(r.StateName, Metrics.SmallText)),
                 showReason && r.GapReason != null ? Kit.Text(r.GapReason, Metrics.SmallText - 5, Keys.Caution) : null);
-            var usable = r.DecoyText.Split('／');
-            double fraction = usable.Length == 2 && int.TryParse(usable[0], out var n) && int.TryParse(usable[1], out var all) && all > 0 ? (double)n / all : 0;
+            double fraction = r.Total > 0 ? (double)r.Usable / r.Total : 0;
             var open = Kit.SmallButton(OpenButton, () => OpenFolder(r.Path));
             System.Windows.Controls.Button? remove = null;
             // Only where the operation table allows removing this place now; the password is asked in CcCanary.Window's own window.
@@ -256,7 +256,7 @@ public sealed class StatusWindow : PageView
         try { using var p = Process.Start(new ProcessStartInfo(file, arguments) { UseShellExecute = true }); }
         catch (Exception e) when (e is System.ComponentModel.Win32Exception or FileNotFoundException)
         {
-            MessageBox.Show("開けませんでした（" + e.Message + "）", "CC Canary");
+            MessageBox.Show(Words.T("開けませんでした（{0}）", e.Message), "CC Canary");
         }
     }
 }

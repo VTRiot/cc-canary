@@ -82,7 +82,7 @@ public class AgentRegistryPlacesTests
         var table = new ProcessTable();
         string? Name(int pid, string image, string? commandLine)
         {
-            var b = mapper.Birth(pid, 1, image, commandLine, DateTime.Now, 0, rundown)!;
+            var b = mapper.Birth(pid, 1, image, commandLine, DateTime.FromFileTimeUtc(now), 0, rundown)!;   // the birth's own time: DateTime.Now drifts past the 50 ms tolerance on a busy machine
             table.Add(b);
             return AgentRegistry.Default().Match(table.Find(b.Identity)!)?.Name;
         }

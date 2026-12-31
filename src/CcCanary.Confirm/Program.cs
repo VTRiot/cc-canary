@@ -1,6 +1,8 @@
+using System.Globalization;
 using System.Security.Principal;
 using CcCanary.Core.Confirm;
 using CcCanary.Core.Elevation;
+using CcCanary.Core.Language;
 
 namespace CcCanary.Confirm;
 
@@ -14,6 +16,9 @@ public static class Program
     public static async Task<int> Main(string[] args)
     {
         Console.OutputEncoding = System.Text.Encoding.UTF8;
+        var (language, rest) = LanguageChoice.TakeArgument(args);   // first: the words that follow are read as before
+        Words.Set(LanguageChoice.Decide(language, LanguageChoice.ReadFile(LanguageChoice.DefaultFilePath()), CultureInfo.CurrentUICulture));
+        args = rest;
         var code = await RunAsync(args);
         WaitForEnterIfOwnWindow();
         return code;
@@ -48,7 +53,7 @@ public static class Program
 #endif
         if (opt.Error is null && !opt.SkipElevationCheck && !IsElevated())
         {
-            console.WriteLine("昇格していません。管理者として起動してください（画面のボタンから起動すると、管理者の権限を求めます）。");
+            console.WriteLine(Words.T("昇格していません。管理者として起動してください（画面のボタンから起動すると、管理者の権限を求めます）。"));
             return 4;
         }
         return await ConfirmFlow.RunAsync(opt, console, readElevation: ElevationCheck.ReadCurrent);

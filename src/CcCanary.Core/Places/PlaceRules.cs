@@ -111,20 +111,20 @@ public static class PlaceRules
     private static bool SameOrUnder(string key, string? dir) =>
         !string.IsNullOrEmpty(dir) && (Same(key, dir) || key.StartsWith(Trim(dir) + "\\", StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>The words the person sees (Japanese).</summary>
+    /// <summary>The words the person sees, in the current language.</summary>
     public static string Words(PlaceRefusal r) => r switch
     {
-        PlaceRefusal.NotFullPath => "フォルダの場所をドライブの文字から全部書いてください（ネットワークの場所は使えません）",
-        PlaceRefusal.ShortName => "短い名前（~1 のような名前）は使えません。ふつうの名前で指定してください",
-        PlaceRefusal.DriveRoot => "このドライブの直下は守れません（NTFS の内蔵ドライブの直下だけ守れます）",
-        PlaceRefusal.DecoyFolder => "ほかの守る場所の囮のフォルダ（とその中）は守る場所にできません",
-        PlaceRefusal.SystemFolder => "Windows と Program Files（とその中）は守る場所にできません",
-        PlaceRefusal.SharedRoot => "ProgramData そのものは守る場所にできません。アプリごとのフォルダを選んでください",
-        PlaceRefusal.UserProfileRoot => "ユーザーのフォルダそのもの（C:\\Users とその直下）は守る場所にできません。中のフォルダを選んでください",
-        PlaceRefusal.OwnFolder => "CC Canary 自身の置き場（とその中）は守る場所にできません",
-        PlaceRefusal.NotFound => "そのフォルダは見つかりません",
-        PlaceRefusal.ReparsePoint => "リンク（ジャンクションなど）のフォルダは守る場所にできません。実体のフォルダを選んでください",
-        PlaceRefusal.NotNtfs => "NTFS の内蔵ドライブのフォルダだけ守れます",
+        PlaceRefusal.NotFullPath => CcCanary.Core.Language.Words.T("フォルダの場所をドライブの文字から全部書いてください（ネットワークの場所は使えません）"),
+        PlaceRefusal.ShortName => CcCanary.Core.Language.Words.T("短い名前（~1 のような名前）は使えません。ふつうの名前で指定してください"),
+        PlaceRefusal.DriveRoot => CcCanary.Core.Language.Words.T("このドライブの直下は守れません（NTFS の内蔵ドライブの直下だけ守れます）"),
+        PlaceRefusal.DecoyFolder => CcCanary.Core.Language.Words.T("ほかの守る場所の囮のフォルダ（とその中）は守る場所にできません"),
+        PlaceRefusal.SystemFolder => CcCanary.Core.Language.Words.T("Windows と Program Files（とその中）は守る場所にできません"),
+        PlaceRefusal.SharedRoot => CcCanary.Core.Language.Words.T("ProgramData そのものは守る場所にできません。アプリごとのフォルダを選んでください"),
+        PlaceRefusal.UserProfileRoot => CcCanary.Core.Language.Words.T("ユーザーのフォルダそのもの（C:\\Users とその直下）は守る場所にできません。中のフォルダを選んでください"),
+        PlaceRefusal.OwnFolder => CcCanary.Core.Language.Words.T("CC Canary 自身の置き場（とその中）は守る場所にできません"),
+        PlaceRefusal.NotFound => CcCanary.Core.Language.Words.T("そのフォルダは見つかりません"),
+        PlaceRefusal.ReparsePoint => CcCanary.Core.Language.Words.T("リンク（ジャンクションなど）のフォルダは守る場所にできません。実体のフォルダを選んでください"),
+        PlaceRefusal.NotNtfs => CcCanary.Core.Language.Words.T("NTFS の内蔵ドライブのフォルダだけ守れます"),
         _ => "",
     };
 }

@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Security.Principal;
+using CcCanary.Core.Language;
 using Microsoft.Win32.SafeHandles;
 
 namespace CcCanary.Core.Elevation;
@@ -107,10 +108,10 @@ public static class ElevationCheck
 public static class ElevationWording
 {
     // One sentence each (1.4.2, the owner's wish): what is so, and what can happen. The screens put the buttons beside it.
-    public const string NoPromptHeadline = "UAC の確認が無効になっています。この PC では、管理者の権限を持った AI が、CC Canary を止めてファイルを削除する可能性があります。";
-    public const string UnknownHeadline = "UAC の設定を確かめられません。この PC では、管理者の権限を持った AI が、CC Canary を止めてファイルを削除する可能性があります。";
+    public static string NoPromptHeadline => Words.T("UAC の確認が無効になっています。この PC では、管理者の権限を持った AI が、CC Canary を止めてファイルを削除する可能性があります。");
+    public static string UnknownHeadline => Words.T("UAC の設定を確かめられません。この PC では、管理者の権限を持った AI が、CC Canary を止めてファイルを削除する可能性があります。");
     /// <summary>Said after the sentence where there is no button (the password flow).</summary>
-    public const string HowToFix = "対策する時は、Windows の「ユーザー アカウント制御設定の変更」で、確認が出る設定にします。";
+    public static string HowToFix => Words.T("対策する時は、Windows の「ユーザー アカウント制御設定の変更」で、確認が出る設定にします。");
 
     public static string? Headline(ElevationVerdict? v) => v switch
     {

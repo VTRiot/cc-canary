@@ -3,6 +3,7 @@
 ;       常駐の確かめと登録は installer-steps.ps1、囮の片付けとサービスの登録の削除は uninstall.ps1。
 ; /DRehearsal は試験の版: 管理者でない形で、サービス・権限・HKLM・トレイに触らない。
 ; このファイルは BOM つきの UTF-8 にする（でないと日本語の引数が化ける）。
+; 画面の文は [CustomMessages] に日本語と英語で書き、[Code] は CustomMessage で引く。言語は Windows の表示言語で決まる（日本語でなければ英語）。/LANG=japanese・/LANG=english で試せる。
 
 #ifndef AppVersion
   #error AppVersion が要ります（build-installer.ps1 が Directory.Build.props から渡します）
@@ -46,8 +47,9 @@ UninstallDisplayIcon={app}\CcCanary.Tray.exe
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 DisableWelcomePage=no
-; 使用条件の同意（build-installer.ps1 が作る文）
-LicenseFile={#SourceDir}-list\terms.txt
+; 言語は選ばせない。前に入れた時の言語も引き継がない（入れる時の Windows の表示言語に合わせる）。使用条件の同意の文は言語ごと（下の言語の節）
+ShowLanguageDialog=no
+UsePreviousLanguage=no
 ; 入れる場所は選ばせない: 常駐はパソコンでいちばん強い権限（SYSTEM）で動くので、管理者だけが書き換えられる Program Files に置く。
 ; 誰でも書けるフォルダだと、AI などに exe を差し替えられる。代わりに、場所と大きさを「インストール」を押す前の画面に出す（UpdateReadyMemo）
 DisableDirPage=yes
@@ -70,10 +72,73 @@ Compression=lzma2
 SolidCompression=yes
 
 [Languages]
-Name: "japanese"; MessagesFile: "compiler:Languages\Japanese.isl"
+; 先頭が、どれにも当たらない時の言語。LicenseFile は build-installer.ps1 が作る文
+Name: "english"; MessagesFile: "compiler:Default.isl"; LicenseFile: "{#SourceDir}-list\terms-en.txt"
+Name: "japanese"; MessagesFile: "compiler:Languages\Japanese.isl"; LicenseFile: "{#SourceDir}-list\terms.txt"
 
 [Messages]
-WelcomeLabel2=[name/ver] を入れます。%n%n大事なフォルダの先頭に囮（おとり）を置き、囮が消されたら、消している処理をフリーズして知らせます。%n%n続けるには「次へ」、やめるには「キャンセル」を押してください。
+english.WelcomeLabel2=This will install [name/ver].%n%nCC Canary places decoys at the head of your important folders. When a decoy is deleted, it freezes the process that is deleting and alerts you.%n%nClick Next to continue, or Cancel to exit.
+japanese.WelcomeLabel2=[name/ver] を入れます。%n%n大事なフォルダの先頭に囮（おとり）を置き、囮が消されたら、消している処理をフリーズして知らせます。%n%n続けるには「次へ」、やめるには「キャンセル」を押してください。
+
+[CustomMessages]
+english.ReadyDir=Install location:
+japanese.ReadyDir=入れる場所:
+english.ReadyDirNote1=(This cannot be changed. So that the monitor cannot be replaced,
+japanese.ReadyDirNote1=（変えられません。見張りを差し替えられないように、
+english.ReadyDirNote2=it goes where only administrators can write.)
+japanese.ReadyDirNote2=管理者だけが書き換えられる場所に置きます）
+english.ReadySizeTitle=Disk space needed:
+japanese.ReadySizeTitle=使う大きさ:
+english.ReadySize=About %1
+japanese.ReadySize=約 %1
+english.ReadySizeFree=About %1 (%3 GB free on %2)
+japanese.ReadySizeFree=約 %1（%2 の空き %3 GB）
+english.ReadyData=Password, protected folder list and records are kept in:
+japanese.ReadyData=パスワード・守る場所の一覧・記録の置き場:
+english.LogAt=Log: %1
+japanese.LogAt=ログ: %1
+english.BlockedHeld=Some processes are still targeted by a CC Canary freeze, or a detection is still being checked. Nothing was changed.%nFrom the icon at the lower right, open "Detection alert", choose "End process" or "False alarm: unfreeze", then run this again (if no process is listed yet, wait a moment).
+japanese.BlockedHeld=CC Canary がフリーズの対象にした相手がいるか、いま調べている検知があります。何も変えていません。%n右下のアイコン →「検知アラート」で「終了する」か「誤報なのでフリーズを解除する」を選んでから、もう一度実行してください（相手がまだ出ていなければ、少し待ってください）。
+english.BlockedWindow=A CC Canary confirmation window or the tutorial is open. Nothing was changed.%nClose the window, then run this again.
+japanese.BlockedWindow=CC Canary の確認ウィンドウか、チュートリアルが開いています。何も変えていません。%nウィンドウを閉じてから、もう一度実行してください。
+english.BlockedUnknown=Could not check with the service whether any process is still targeted by a freeze. Nothing was changed.%nRestart your PC, then run this again.
+japanese.BlockedUnknown=フリーズの対象にした相手がいるか、サービスから確かめられません。何も変えていません。%nPC を再起動してから、もう一度実行してください。
+english.BlockedFailed=Checking or stopping the service failed.%nRestart your PC, then run this again.
+japanese.BlockedFailed=サービスの確かめか停止に失敗しました。%nPC を再起動してから、もう一度実行してください。
+english.AskUnknown=Could not check with the service whether any process is still targeted by a freeze.%n%nFirst choose "No" to close, restart your PC, and run this again.%nChoose "Yes" to continue only if you still see this message after restarting (any process that was targeted by a freeze will stay frozen).%n%nContinue without checking?
+japanese.AskUnknown=フリーズの対象にした相手がいるか、サービスから確かめられません。%n%nまず「いいえ」で閉じて、PC を再起動してから、もう一度実行してください。%n再起動しても同じ画面が出る時だけ「はい」を選んで進めてください（フリーズの対象にした相手がいた場合は、固まったまま残ります）。%n%n確かめられないまま進めますか？
+english.OtherRunning=A CC Canary setup or uninstall window is already open. Nothing was changed.%nFinish that one, then run this again.
+japanese.OtherRunning=CC Canary を入れる画面か、外す画面が、もう開いています。何も変えていません。%nそちらを終えてから、もう一度実行してください。
+english.NotRegistered=Could not confirm that all files were installed and that the service started. Assume CC Canary is not watching.%nRestart your PC, then run the installer again (you can also uninstall it from Settings > Apps).%nLog: %1
+japanese.NotRegistered=入れた物がそろっているか、サービスが起動したかを、確かめられませんでした。見張りは動いていないと思ってください。%nPC を再起動してから、インストーラをもう一度実行してください（「設定 → アプリ」から外すこともできます）。%nログ: %1
+english.NoTrayIcon=Could not show the icon at the lower right.%nSign out and sign in again, and the icon will appear.
+japanese.NoTrayIcon=右下のアイコンを出せませんでした。%n一度サインアウトして入り直すと、アイコンが出ます。
+english.NoTutorial=Could not open the tutorial. Open it from "Tutorial" on the icon at the lower right.
+japanese.NoTutorial=チュートリアルを開けませんでした。右下のアイコンの「チュートリアル」から開いてください。
+english.DoneHeading=Installed
+japanese.DoneHeading=入りました
+english.DoneGuide=The CC Canary service is running. Click "Finish" to show the icon at the lower right and open the tutorial.%n%nFollow it to check your password and protected folders.
+japanese.DoneGuide=CC Canary のサービスの起動を確認しました。「完了」を押すと、右下にアイコンが出て、チュートリアルが開きます。%n%n案内に沿って、パスワードと守るフォルダを確かめてください。
+english.DoneReady=The CC Canary service is running. Open "Main window" from the icon at the lower right and check your protected folders.
+japanese.DoneReady=CC Canary のサービスの起動を確認しました。右下のアイコンの「メインウィンドウ」で、守るフォルダを確かめてください。
+english.NotDoneHeading=Installation did not finish
+japanese.NotDoneHeading=入れ終わっていません
+english.NotDone=Could not confirm that CC Canary is watching. Restart your PC, then run the installer again.%n%nLog: %1
+japanese.NotDone=見張りが動いているか、確かめられませんでした。PC を再起動してから、インストーラをもう一度実行してください。%n%nログ: %1
+english.CopyStopped=Setup stopped partway. CC Canary is not fully installed and is not watching.%nFix the cause shown (such as free disk space), then run the installer again.%nLog: %1
+japanese.CopyStopped=途中で止まりました。CC Canary は入り終わっておらず、見張りは動いていません。%n出た理由（空き容量など）を直して、インストーラをもう一度実行してください。%nログ: %1
+english.UninstallNoFile=A file needed to uninstall is missing. Nothing was changed.%nRun the installer again, then uninstall.
+japanese.UninstallNoFile=外すのに要るファイルがありません。何も変えていません。%nインストーラをもう一度実行してから、外してください。
+english.AskRemoveData=Also delete your password, the protected folder list and the records?%nIf you choose "No", they are kept (and used again if you reinstall).
+japanese.AskRemoveData=パスワードと、守る場所の一覧・記録も消しますか？%n「いいえ」なら残ります（入れ直した時に、そのまま使えます）。
+english.AskKeepDecoys=Some decoys could not be deleted, for example because another app has them open. CC Canary has stopped watching.%n%nChoose "No" to close, close the app that has the decoys open, and uninstall again.%nChoose "Yes" only if this keeps happening: it uninstalls and leaves those decoys behind.%n%nUninstall and leave the decoys?
+japanese.AskKeepDecoys=ほかのアプリが開いているなどで、消せない囮がありました。見張りは止まっています。%n%n「いいえ」で閉じて、囮を開いているアプリを閉じてから、もう一度アンインストールしてください。%n何度やっても同じ時だけ「はい」を選ぶと、消せない囮を残したまま外します。%n%n囮を残したまま外しますか？
+english.KeptDecoys=Some decoys were not deleted (their contents had changed, a protected folder was not found, or similar). The decoy records, your password and the folder list were also kept in %1.%nLog: %2
+japanese.KeptDecoys=消さずに残した囮があります（中身が変わっていた・守る場所が見つからない、など）。控え・パスワード・場所の一覧も %1 に残しました。%nログ: %2
+english.StoppedAfterKeep=Could not continue. CC Canary is still installed. Decoys already removed are not put back.%nRestart your PC, then uninstall again.%nLog: %1
+japanese.StoppedAfterKeep=続きを進められませんでした。CC Canary の本体は残っています。それまでに片付けた囮は戻りません。%nPC を再起動してから、もう一度アンインストールしてください。%nログ: %1
+english.UninstallFailed=Uninstall failed partway. CC Canary is still installed. Decoys and records already removed are not put back.%nRestart your PC, then uninstall again.%nLog: %1
+japanese.UninstallFailed=外す途中で失敗しました。CC Canary の本体は残っています。それまでに片付けた囮や記録は戻りません。%nPC を再起動してから、もう一度アンインストールしてください。%nログ: %1
 
 [InstallDelete]
 ; 1.5.2 までが入れていて、今は入れない物（上書きの更新で残さない）。名前を 1 つずつ書く
@@ -120,6 +185,27 @@ var
   ReachedRegister: Boolean;
   Registered: Boolean;
 
+// 台本と exe に渡す言語（画面の言語と同じ）
+function UiLang(): String;
+begin
+  if ActiveLanguage = 'japanese' then
+    Result := 'ja'
+  else
+    Result := 'en';
+end;
+
+// はじめの案内（CcCanary.Window.exe）の引数
+function GuideArgs(): String;
+begin
+  Result := '案内 --after-setup --lang ' + UiLang();
+end;
+
+// 記録の場所を書き添える文
+function WithLog(const Name: String): String;
+begin
+  Result := FmtMessage(CustomMessage(Name), [ExpandConstant('{log}')]);
+end;
+
 function DataDirPath(): String;
 begin
 #ifdef Rehearsal
@@ -142,13 +228,15 @@ var
   Drive: String;
 begin
   Drive := ExtractFileDrive(ExpandConstant('{app}'));
-  Result := '入れる場所:' + NewLine + Space + ExpandConstant('{app}') + NewLine +
-    Space + '（変えられません。見張りを差し替えられないように、' + NewLine + Space + '管理者だけが書き換えられる場所に置きます）' + NewLine + NewLine +
-    '使う大きさ:' + NewLine + Space + '約 ' + InMegabytes({#InstalledBytes});
+  Result := CustomMessage('ReadyDir') + NewLine + Space + ExpandConstant('{app}') + NewLine +
+    Space + CustomMessage('ReadyDirNote1') + NewLine + Space + CustomMessage('ReadyDirNote2') + NewLine + NewLine +
+    CustomMessage('ReadySizeTitle') + NewLine + Space;
   if GetSpaceOnDisk64(Drive, Free, Total) then
-    Result := Result + '（' + Drive + ' の空き ' + IntToStr(Free div 1073741824) + ' GB）';
+    Result := Result + FmtMessage(CustomMessage('ReadySizeFree'), [InMegabytes({#InstalledBytes}), Drive, IntToStr(Free div 1073741824)])
+  else
+    Result := Result + FmtMessage(CustomMessage('ReadySize'), [InMegabytes({#InstalledBytes})]);
   Result := Result + NewLine + NewLine +
-    'パスワード・守る場所の一覧・記録の置き場:' + NewLine + Space + DataDirPath();
+    CustomMessage('ReadyData') + NewLine + Space + DataDirPath();
   Log('入れる前の表示: ' + Result);
 end;
 
@@ -185,7 +273,7 @@ var
   Code: Integer;
 begin
   Params := '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + Script + '" -Step ' + Step +
-    ' -InstallDir "' + ExpandConstant('{app}') + '" -DataDir "' + DataDirPath() + '"' + Extra;
+    ' -InstallDir "' + ExpandConstant('{app}') + '" -DataDir "' + DataDirPath() + '" -Lang ' + UiLang() + Extra;
   if IgnoreUnknown then
     Params := Params + ' -IgnoreUnknown';
 #ifdef Rehearsal
@@ -215,26 +303,19 @@ end;
 function BlockedText(const Code: Integer): String;
 begin
   if Code = 5 then
-    Result := 'CC Canary がフリーズの対象にした相手がいるか、いま調べている検知があります。何も変えていません。' + #13#10 +
-      '右下のアイコン →「検知アラート」で「終了する」か「誤報なのでフリーズを解除する」を選んでから、もう一度実行してください（相手がまだ出ていなければ、少し待ってください）。'
+    Result := CustomMessage('BlockedHeld')
   else if Code = 6 then
-    Result := 'CC Canary の確認ウィンドウか、チュートリアルが開いています。何も変えていません。' + #13#10 +
-      'ウィンドウを閉じてから、もう一度実行してください。'
+    Result := CustomMessage('BlockedWindow')
   else if Code = 7 then
-    Result := 'フリーズの対象にした相手がいるか、サービスから確かめられません。何も変えていません。' + #13#10 +
-      'PC を再起動してから、もう一度実行してください。'
+    Result := CustomMessage('BlockedUnknown')
   else
-    Result := 'サービスの確かめか停止に失敗しました。' + #13#10 +
-      'PC を再起動してから、もう一度実行してください。';
+    Result := CustomMessage('BlockedFailed');
 end;
 
 // 止めている相手がいるか分からない時（7）だけ聞く。既定は「いいえ」。画面なしの時も「いいえ」
 function AskGoOnUnknown(): Boolean;
 begin
-  Result := SuppressibleMsgBox('フリーズの対象にした相手がいるか、サービスから確かめられません。' + #13#10 + #13#10 +
-    'まず「いいえ」で閉じて、PC を再起動してから、もう一度実行してください。' + #13#10 +
-    '再起動しても同じ画面が出る時だけ「はい」を選んで進めてください（フリーズの対象にした相手がいた場合は、固まったまま残ります）。' + #13#10 + #13#10 +
-    '確かめられないまま進めますか？', mbConfirmation, MB_YESNO or MB_DEFBUTTON2, IDNO) = IDYES;
+  Result := SuppressibleMsgBox(CustomMessage('AskUnknown'), mbConfirmation, MB_YESNO or MB_DEFBUTTON2, IDNO) = IDYES;
 #ifdef Rehearsal
   Result := ExpandConstant('{param:CCCIGNORE|0}') = '1';
 #endif
@@ -249,8 +330,7 @@ begin
   if Result then
   begin
     Log('もう片方が動いています: ' + Name);
-    SuppressibleMsgBox('CC Canary を入れる画面か、外す画面が、もう開いています。何も変えていません。' + #13#10 +
-      'そちらを終えてから、もう一度実行してください。', mbError, MB_OK, IDOK);
+    SuppressibleMsgBox(CustomMessage('OtherRunning'), mbError, MB_OK, IDOK);
   end;
 end;
 
@@ -293,7 +373,7 @@ begin
     Log('前の更新が途中で切れていました。入れ直します')
   else
   begin
-    Result := BlockedText(Code) + #13#10 + 'ログ: ' + ExpandConstant('{log}');
+    Result := BlockedText(Code) + #13#10 + WithLog('LogAt');
     Log(Result);
   end;
 end;
@@ -313,15 +393,16 @@ begin
     // 台本も一覧も、いま持ってきた物を使う（入れ先の物は、写しを飛ばされると古いことがある）
     Registered := RunStep(ExpandConstant('{tmp}\installer-steps.ps1'), 'register', ' -FileList "' + ExpandConstant('{tmp}\files.txt') + '"') = 0;
     if not Registered then
-      SuppressibleMsgBox('入れた物がそろっているか、サービスが起動したかを、確かめられませんでした。見張りは動いていないと思ってください。' + #13#10 +
-        'PC を再起動してから、インストーラをもう一度実行してください（「設定 → アプリ」から外すこともできます）。' + #13#10 +
-        'ログ: ' + ExpandConstant('{log}'), mbError, MB_OK, IDOK);
+      SuppressibleMsgBox(WithLog('NotRegistered'), mbError, MB_OK, IDOK);
   end;
   if (CurStep = ssDone) and Registered then
   begin
 #ifdef Rehearsal
     if NeedsGuide() then
-      Log('試験の版: トレイは起こさない。本物ならチュートリアルを開く')
+    begin
+      Log('試験の版: トレイは起こさない。本物ならチュートリアルを開く');
+      Log('試験の版: チュートリアルの引数: ' + GuideArgs());
+    end
     else
       Log('試験の版: トレイは起こさない。パスワードと場所の一覧はあるので、ウィンドウは開かない');
 #else
@@ -335,12 +416,11 @@ begin
     if not TrayStarted then
     begin
       Log('トレイを起こせませんでした: ' + SysErrorMessage(Code));
-      SuppressibleMsgBox('右下のアイコンを出せませんでした。' + #13#10 +
-        '一度サインアウトして入り直すと、アイコンが出ます。', mbError, MB_OK, IDOK);
+      SuppressibleMsgBox(CustomMessage('NoTrayIcon'), mbError, MB_OK, IDOK);
     end;
     if (not WizardSilent) and NeedsGuide() then
-      if not Exec(ExpandConstant('{app}\CcCanary.Window.exe'), '案内 --after-setup', ExpandConstant('{app}'), SW_SHOWNORMAL, ewNoWait, Code) then
-        SuppressibleMsgBox('チュートリアルを開けませんでした。右下のアイコンの「チュートリアル」から開いてください。', mbError, MB_OK, IDOK);
+      if not Exec(ExpandConstant('{app}\CcCanary.Window.exe'), GuideArgs(), ExpandConstant('{app}'), SW_SHOWNORMAL, ewNoWait, Code) then
+        SuppressibleMsgBox(CustomMessage('NoTutorial'), mbError, MB_OK, IDOK);
 #endif
   end;
 end;
@@ -352,18 +432,16 @@ begin
   if Registered then
   begin
     ShowDonePicture();
-    WizardForm.FinishedHeadingLabel.Caption := '入りました';
+    WizardForm.FinishedHeadingLabel.Caption := CustomMessage('DoneHeading');
     if NeedsGuide() then
-      WizardForm.FinishedLabel.Caption := 'CC Canary のサービスの起動を確認しました。「完了」を押すと、右下にアイコンが出て、チュートリアルが開きます。' + #13#10 + #13#10 +
-        '案内に沿って、パスワードと守るフォルダを確かめてください。'
+      WizardForm.FinishedLabel.Caption := CustomMessage('DoneGuide')
     else
-      WizardForm.FinishedLabel.Caption := 'CC Canary のサービスの起動を確認しました。右下のアイコンの「メインウィンドウ」で、守るフォルダを確かめてください。';
+      WizardForm.FinishedLabel.Caption := CustomMessage('DoneReady');
   end
   else
   begin
-    WizardForm.FinishedHeadingLabel.Caption := '入れ終わっていません';
-    WizardForm.FinishedLabel.Caption := '見張りが動いているか、確かめられませんでした。PC を再起動してから、インストーラをもう一度実行してください。' + #13#10 + #13#10 +
-      'ログ: ' + ExpandConstant('{log}');
+    WizardForm.FinishedHeadingLabel.Caption := CustomMessage('NotDoneHeading');
+    WizardForm.FinishedLabel.Caption := WithLog('NotDone');
   end;
 end;
 
@@ -384,9 +462,7 @@ begin
     RunStep(ExpandConstant('{tmp}\installer-steps.ps1'), 'restart', '')
   else
     // 写している途中で失敗: 新旧が混ざっているかもしれないので、常駐は起こさない（自動でも起きない形にしてある）
-    SuppressibleMsgBox('途中で止まりました。CC Canary は入り終わっておらず、見張りは動いていません。' + #13#10 +
-      '出た理由（空き容量など）を直して、インストーラをもう一度実行してください。' + #13#10 +
-      'ログ: ' + ExpandConstant('{log}'), mbError, MB_OK, IDOK);
+    SuppressibleMsgBox(WithLog('CopyStopped'), mbError, MB_OK, IDOK);
 end;
 
 function InitializeUninstall(): Boolean;
@@ -403,7 +479,7 @@ begin
     Exit;
   Result := True;
   if not FileExists(ExpandConstant('{app}\installer-steps.ps1')) then
-    Text := '外すのに要るファイルがありません。何も変えていません。' + #13#10 + 'インストーラをもう一度実行してから、外してください。'
+    Text := CustomMessage('UninstallNoFile')
   else
   begin
     Code := RunStep(ExpandConstant('{app}\installer-steps.ps1'), 'check', '');
@@ -429,8 +505,7 @@ var
 begin
   if CurUninstallStep <> usUninstall then
     Exit;
-  RemoveData := SuppressibleMsgBox('パスワードと、守る場所の一覧・記録も消しますか？' + #13#10 +
-    '「いいえ」なら残ります（入れ直した時に、そのまま使えます）。', mbConfirmation, MB_YESNO or MB_DEFBUTTON2, IDNO) = IDYES;
+  RemoveData := SuppressibleMsgBox(CustomMessage('AskRemoveData'), mbConfirmation, MB_YESNO or MB_DEFBUTTON2, IDNO) = IDYES;
 #ifdef Rehearsal
   RemoveData := ExpandConstant('{param:CCCREMOVE|0}') = '1';
 #endif
@@ -442,10 +517,7 @@ begin
   Code := RunStep(ExpandConstant('{app}\installer-steps.ps1'), 'uninstall', Extra);
   if Code = 4 then
   begin
-    KeepFailed := SuppressibleMsgBox('ほかのアプリが開いているなどで、消せない囮がありました。見張りは止まっています。' + #13#10 + #13#10 +
-      '「いいえ」で閉じて、囮を開いているアプリを閉じてから、もう一度アンインストールしてください。' + #13#10 +
-      '何度やっても同じ時だけ「はい」を選ぶと、消せない囮を残したまま外します。' + #13#10 + #13#10 +
-      '囮を残したまま外しますか？', mbConfirmation, MB_YESNO or MB_DEFBUTTON2, IDNO) = IDYES;
+    KeepFailed := SuppressibleMsgBox(CustomMessage('AskKeepDecoys'), mbConfirmation, MB_YESNO or MB_DEFBUTTON2, IDNO) = IDYES;
 #ifdef Rehearsal
     KeepFailed := ExpandConstant('{param:CCCKEEP|0}') = '1';
 #endif
@@ -457,27 +529,25 @@ begin
     Code := RunStep(ExpandConstant('{app}\installer-steps.ps1'), 'uninstall', Extra + ' -KeepFailed');
   end;
   if Code = 8 then
-    SuppressibleMsgBox('消さずに残した囮があります（中身が変わっていた・守る場所が見つからない、など）。控え・パスワード・場所の一覧も ' + DataDirPath() + ' に残しました。' + #13#10 +
-      'ログ: ' + ExpandConstant('{log}'), mbInformation, MB_OK, IDOK)
+    SuppressibleMsgBox(FmtMessage(CustomMessage('KeptDecoys'), [DataDirPath(), ExpandConstant('{log}')]), mbInformation, MB_OK, IDOK)
   else if Code <> 0 then
   begin
     if KeepFailed then
-      Text := '続きを進められませんでした。CC Canary の本体は残っています。それまでに片付けた囮は戻りません。' + #13#10 +
-        'PC を再起動してから、もう一度アンインストールしてください。' + #13#10 + 'ログ: ' + ExpandConstant('{log}')
+      Text := WithLog('StoppedAfterKeep')
     else if (Code = 5) or (Code = 6) or (Code = 7) then
       Text := BlockedText(Code)
     else
-      Text := '外す途中で失敗しました。CC Canary の本体は残っています。それまでに片付けた囮や記録は戻りません。' + #13#10 +
-        'PC を再起動してから、もう一度アンインストールしてください。' + #13#10 + 'ログ: ' + ExpandConstant('{log}');
+      Text := WithLog('UninstallFailed');
     Log(Text);
     SuppressibleMsgBox(Text, mbError, MB_OK, IDOK);
     Abort;
   end;
 #ifndef Rehearsal
-  // 記録も消すと答えた時だけ: 画面の知らせに「承知しました」と答えた印（この利用者の分。名前を決めた 1 個だけ。空でないフォルダは残る）
+  // 記録も消すと答えた時だけ: 画面の知らせに「承知しました」と答えた印と、選んだ言語（この利用者の分。名前を決めて 1 個ずつ。空でないフォルダは残る）
   if RemoveData and (Code = 0) then
   begin
     DeleteFile(ExpandConstant('{localappdata}\CC Canary\uac_notice_agreed.txt'));
+    DeleteFile(ExpandConstant('{localappdata}\CC Canary\language.txt'));
     RemoveDir(ExpandConstant('{localappdata}\CC Canary'));
   end;
 #endif

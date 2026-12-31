@@ -28,8 +28,10 @@ public static class AdminProtocol
 /// <param name="DetectionId">Acknowledge only: the number of the detection (as the last answer listed it).</param>
 /// <param name="Mark">Acknowledge only: the mark (版) of the detection's class and opponents the person looked at. The service takes the acknowledgement only while it is still the detection's mark.</param>
 /// <param name="GoOnMark">B63-2, Terminate / Unfreeze only: the mark of the list of opponents that cannot be stopped (AdminResponse.UnstoppableMark) the person looked at and answered "go on without stopping them". Those rows are settled only while the list of the service still has this mark.</param>
+/// <param name="Lang">1.6.0: "ja" or "en" (Words.Code), the language the answer to this request is made in. Absent (an older screen) = Japanese.</param>
 public sealed record AdminRequest(string Kind, string? Password = null, string? NewPassword = null, string? Place = null, int? WindowBeforeMs = null, int? WindowAfterMs = null, int? DeadlineMs = null, int? DetectionId = null, string? Mark = null, string? GoOnMark = null,
-    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<ShownParty>? Shown = null);
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<ShownParty>? Shown = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? Lang = null);
 
 /// <summary>1.5.1, Terminate / Unfreeze only (AdminRequest.Shown): an opponent the person was shown before asking. When it is sent, the service does nothing at all while an unsettled opponent is not among them.</summary>
 public sealed record ShownParty(int Pid, DateTimeOffset StartedAt);

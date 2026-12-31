@@ -1,5 +1,6 @@
 using CcCanary.Core.Elevation;
 using CcCanary.Core.Ipc;
+using CcCanary.Core.Language;
 using CcCanary.Core.Settings;
 using CcCanary.Core.Tray;
 
@@ -15,6 +16,17 @@ public enum ConfirmMode { Terminate, Unfreeze, SetPassword, AddPlace, RemovePlac
 /// <param name="Deadline">SetAttribution: milliseconds the response waits for the record to catch up (the deadline).</param>
 public sealed record ConfirmOptions(ConfirmMode? Mode, string PipeName, bool SkipElevationCheck, string? Error, string? Place = null, int? Before = null, int? After = null, int? Deadline = null);
 
+/// <summary>What a question read with ReadFreshLine is: the three things to do, or go on / stop.</summary>
+public enum FreshKind { Menu, YesNo }
+
+/// <param name="Kind">How a screen asks it, said here so that nothing has to be read out of the words.</param>
+/// <param name="Text">The question itself.</param>
+/// <param name="Keys">What follows it on the black window (which keys answer); a window has buttons instead.</param>
+public sealed record FreshQuestion(FreshKind Kind, string Text, string Keys = "")
+{
+    public string Prompt => Text + Keys;
+}
+
 /// <summary>The console the flow talks to. The real one reads a password without echo; a test supplies its own.</summary>
 public interface IConfirmConsole
 {
@@ -22,6 +34,8 @@ public interface IConfirmConsole
     string? ReadLine(string prompt);
     /// <summary>B63-2: an answer typed after the question was shown. The real console throws away what was typed before (a "y" typed ahead would say yes to a list nobody has read).</summary>
     string? ReadFreshLine(string prompt) => ReadLine(prompt);
+    /// <summary>What the flow calls. A console on the keyboard shows the question with its keys.</summary>
+    string? ReadFreshLine(FreshQuestion question) => ReadFreshLine(question.Prompt);
     /// <summary>A password: typed without echo. Never taken from the command line.</summary>
     string? ReadSecret(string prompt);
     /// <summary>1.5.1: the password that does a named thing (a window names its button after it).</summary>
@@ -43,10 +57,14 @@ public static class ConfirmFlow
     public const int HeldExitCode = 5;
     /// <summary>1.5.1: end / unfreeze found nothing to do (or the person stopped before anything was done): not to be shown as "done".</summary>
     public const int NothingExitCode = 6;
-    public const string NothingWords = "フリーズ中のプロセスはありません。すでに片付いています";
-    public const string TerminateChangedQuestion = "このプロセスをすべて終了しますか（y・yes・はい = 進める / ほかのキー = 進めない）: ";
-    public const string UnfreezeChangedQuestion = "このプロセスすべてのフリーズを解除しますか（y・yes・はい = 進める / ほかのキー = 進めない）: ";
-    public const string HeldWords = "フリーズの対象にした相手がいます。先に、トレイの「検知アラート」で「終了する」か「誤報なのでフリーズを解除する」を選んでください。このまま入れ直したり外したりすると、その相手のフリーズを解除できなくなります。";
+    public static string NothingWords => Words.T("フリーズ中のプロセスはありません。すでに片付いています");
+    private static string GoAheadKeys => Words.T("（y・yes・はい = 進める / ほかのキー = 進めない）: ");
+    private static string TerminateChangedText => Words.T("このプロセスをすべて終了しますか");
+    private static string UnfreezeChangedText => Words.T("このプロセスすべてのフリーズを解除しますか");
+    private static string GoOnText => Words.T("このプロセスをフリーズしないまま進めますか");
+    public static string TerminateChangedQuestion => TerminateChangedText + GoAheadKeys;
+    public static string UnfreezeChangedQuestion => UnfreezeChangedText + GoAheadKeys;
+    public static string HeldWords => Words.T("フリーズの対象にした相手がいます。先に、トレイの「検知アラート」で「終了する」か「誤報なのでフリーズを解除する」を選んでください。このまま入れ直したり外したりすると、その相手のフリーズを解除できなくなります。");
 
     /// <summary>B47: how many times one detection is asked again after its mark changed under the person (PROVISIONAL: see the plan's number table; look again when a record of the mark changing over and over comes from a real machine).</summary>
     public const int MaxReask = 2;
@@ -56,13 +74,13 @@ public static class ConfirmFlow
     /// <summary>B63-2: how many lists of opponents that cannot be stopped are asked about in one run (PROVISIONAL, the same number as MaxAckSteps).</summary>
     public const int MaxListAsks = 30;
 
-    public const string UnstoppableHead = "次のプロセスは、CC Canary ではフリーズできず、もう居ないことも確かめられません";
-    public const string UnstoppableTail = "進めると、このプロセスをそのままにして片付けを続けます。";
-    public const string GoOnQuestion = "このプロセスをフリーズしないまま進めますか（y・yes・はい = 進める / ほかのキー = 進めない）: ";
-    public const string CannotDiscardWords = "先に打たれた入力を捨てられないので、答えを受け取れません。";
-    public const string ListChangedWords = "一覧が変わったか、続きがあります。";
-    public const string GoOnDeclinedWords = "フリーズしないまま進めると答えていないプロセスがあるので、置き直しに進めません。";
-    public const string TooManyListsWords = "一覧の確かめが続きすぎました。ここで止めます。上の返事で済んだと出た分は、済んだままです。もう一度同じ操作をすると、残りから続けられます。";
+    public static string UnstoppableHead => Words.T("次のプロセスは、CC Canary ではフリーズできず、もう居ないことも確かめられません");
+    public static string UnstoppableTail => Words.T("進めると、このプロセスをそのままにして片付けを続けます。");
+    public static string GoOnQuestion => GoOnText + GoAheadKeys;
+    public static string CannotDiscardWords => Words.T("先に打たれた入力を捨てられないので、答えを受け取れません。");
+    public static string ListChangedWords => Words.T("一覧が変わったか、続きがあります。");
+    public static string GoOnDeclinedWords => Words.T("フリーズしないまま進めると答えていないプロセスがあるので、置き直しに進めません。");
+    public static string TooManyListsWords => Words.T("一覧の確かめが続きすぎました。ここで止めます。上の返事で済んだと出た分は、済んだままです。もう一度同じ操作をすると、残りから続けられます。");
 
     public static readonly TimeSpan Timeout = TimeSpan.FromSeconds(60);   // a termination may take several seconds per job; PROVISIONAL
 
@@ -91,20 +109,21 @@ public static class ConfirmFlow
                 CheckWord or "check" => ConfirmMode.Check,
                 _ => null,
             };
-            if (m is null || mode is not null) return new ConfirmOptions(null, pipe, skip, "分からない指定です: " + a + "（終了 / 解凍 / パスワード / 場所を足す <フォルダ> / 場所を外す <フォルダ> / 照合の幅を変える <前の幅> <後の幅> <期限> / 照合の幅を戻す / 残る危険を承知で進める）");
+            if (m is null || mode is not null) return new ConfirmOptions(null, pipe, skip, Words.T("分からない指定です: {0}{1}", a,
+                Words.T("（終了 / 解凍 / パスワード / 場所を足す <フォルダ> / 場所を外す <フォルダ> / 照合の幅を変える <前の幅> <後の幅> <期限> / 照合の幅を戻す / 残る危険を承知で進める）")));
             mode = m;
             if (m is ConfirmMode.AddPlace or ConfirmMode.RemovePlace)
             {
                 // the folder is the next word, and only there (a folder is data, never a command)
                 if (i + 1 >= args.Length || args[i + 1].StartsWith("--", StringComparison.Ordinal))
-                    return new ConfirmOptions(null, pipe, skip, a + " の後に、フォルダを書いてください");
+                    return new ConfirmOptions(null, pipe, skip, Words.T("{0} の後に、フォルダを書いてください", Named(m.Value, a)));
                 place = args[++i];
             }
             if (m == ConfirmMode.SetAttribution)
             {
                 // the two widths and the deadline are the next three words, whole numbers of milliseconds (a number is data, never a command)
                 if (i + 3 >= args.Length || args[i + 1].StartsWith("--", StringComparison.Ordinal) || args[i + 2].StartsWith("--", StringComparison.Ordinal) || args[i + 3].StartsWith("--", StringComparison.Ordinal))
-                    return new ConfirmOptions(null, pipe, skip, a + " の後に、前の幅と後の幅と期限（ミリ秒）を書いてください");
+                    return new ConfirmOptions(null, pipe, skip, Words.T("{0} の後に、前の幅と後の幅と期限（ミリ秒）を書いてください", Named(m.Value, a)));
                 var (b, af, dl, problem) = AttributionSettingsViewModel.ReadInput(args[i + 1], args[i + 2], args[i + 3]);
                 i += 3;
                 if (problem is not null) return new ConfirmOptions(null, pipe, skip, problem);
@@ -114,13 +133,21 @@ public static class ConfirmFlow
         return new ConfirmOptions(mode, pipe, skip, null, place, before, after, deadline);
     }
 
+    // The word a usage error points at: as typed; in English the English word of the same mode.
+    private static string Named(ConfirmMode mode, string typed) => Words.Current != UiLanguage.English ? typed : mode switch
+    {
+        ConfirmMode.AddPlace => "add-place",
+        ConfirmMode.RemovePlace => "remove-place",
+        _ => "set-attribution",
+    };
+
     private static async Task<int> RunCheckAsync(string statusPipe, IConfirmConsole console, CancellationToken ct)
     {
         var r = await StatusPipeClient.ReadStatusAsync(statusPipe, TimeSpan.FromSeconds(10), ct).ConfigureAwait(false);
-        if (!r.IsOk) { console.WriteLine("サービスから状態を読めません。"); return 2; }
+        if (!r.IsOk) { console.WriteLine(Words.T("サービスから状態を読めません。")); return 2; }
         // Everyone without an answer, also the ones shown as "not confirmed frozen" (the job may hold them all the same). Confirming (S4): someone may be about to be frozen.
         bool held = r.Response!.Stopped?.Any(p => !p.IsSettled) == true || r.Response.StoppedTotals?.Open > 0 || r.Response.Condition == State.ServiceCondition.Confirming;
-        console.WriteLine(held ? HeldWords : "フリーズの対象にした相手はいません。");
+        console.WriteLine(held ? HeldWords : Words.T("フリーズの対象にした相手はいません。"));
         return held ? HeldExitCode : 0;
     }
 
@@ -132,18 +159,18 @@ public static class ConfirmFlow
         var mode = o.Mode;
         if (mode is null)
         {
-            console.WriteLine("検知の後の片付けをどうしますか（フリーズの対象にしたプロセスと、承知が要る検知）。");   // B47: option 3 is needed also when no opponent was confirmed frozen
-            console.WriteLine("  1 = 終了する");
-            console.WriteLine("  2 = 誤報なのでフリーズを解除する");
-            console.WriteLine("  3 = 残る危険を承知で進める（承知が要る検知を見て、承知するか選ぶ）");
-            mode = console.ReadFreshLine("番号（ほかのキーでやめる）: ")?.Trim() switch   // B68: a number typed before the menu was shown is not an answer to it
+            console.WriteLine(Words.T("検知の後の片付けをどうしますか（フリーズの対象にしたプロセスと、承知が要る検知）。"));   // B47: option 3 is needed also when no opponent was confirmed frozen
+            console.WriteLine(Words.T("  1 = 終了する"));
+            console.WriteLine(Words.T("  2 = 誤報なのでフリーズを解除する"));
+            console.WriteLine(Words.T("  3 = 残る危険を承知で進める（承知が要る検知を見て、承知するか選ぶ）"));
+            mode = console.ReadFreshLine(new FreshQuestion(FreshKind.Menu, Words.T("番号（ほかのキーでやめる）: ")))?.Trim() switch   // B68: a number typed before the menu was shown is not an answer to it
             {
                 "1" => ConfirmMode.Terminate,
                 "2" => ConfirmMode.Unfreeze,
                 "3" => ConfirmMode.Acknowledge,
                 _ => null,
             };
-            if (mode is null) { console.WriteLine("何もしませんでした。"); return 1; }
+            if (mode is null) { console.WriteLine(Words.T("何もしませんでした。")); return 1; }
         }
 
         if (mode.Value == ConfirmMode.Check) return await RunCheckAsync(statusPipe ?? IpcProtocol.DefaultPipeName, console, ct).ConfigureAwait(false);
@@ -162,26 +189,31 @@ public static class ConfirmFlow
                 var status = from is null ? null : await StatusPipeClient.ReadStatusAsync(from, TimeSpan.FromSeconds(5), ct).ConfigureAwait(false) is { IsOk: true } read ? read.Response : null;
                 IReadOnlyList<ShownParty>? shown = null;
                 if (status is null)
-                    console.WriteLine("対象のプロセスの一覧は読めませんでした。進めると、フリーズの対象にしたプロセスの全部" + (end ? "を終了します。" : "のフリーズを解除します。"));
+                    console.WriteLine(end
+                        ? Words.T("対象のプロセスの一覧は読めませんでした。進めると、フリーズの対象にしたプロセスの全部を終了します。")
+                        : Words.T("対象のプロセスの一覧は読めませんでした。進めると、フリーズの対象にしたプロセスの全部のフリーズを解除します。"));
                 else
                 {
                     if (DetectionFactsReader.IsOver(status)) { console.WriteLine(NothingWords); return NothingExitCode; }
                     var rows = (status.Stopped ?? []).Where(p => !p.IsSettled).DistinctBy(p => (p.Pid, p.StartedAt)).ToList();
                     int more = status.StoppedTotals is { Omitted: > 0 } t ? Math.Max(0, t.Open - rows.Count) : 0;   // only those not yet settled (StatusFit counts each process once): the rows left out may all be settled ones
                     if (rows.Count == 0 && more == 0)
-                        console.WriteLine((end ? "終了するプロセスはありません。" : "フリーズを解除するプロセスはありません。") + "囮を置き直します。");
+                        console.WriteLine(end ? Words.T("終了するプロセスはありません。囮を置き直します。") : Words.T("フリーズを解除するプロセスはありません。囮を置き直します。"));
                     else
                     {
-                        console.WriteLine(end ? "次のプロセスを終了します" : "次のプロセスのフリーズを解除します");
+                        console.WriteLine(NextHead(end));
                         foreach (var p in rows)
-                            console.WriteLine(PartyLine(p.Name, p.Pid, p.StartedAt) + (!end && p.TerminateOnly ? "　サービスが再起動したため、フリーズの解除はできません（終了はできます）" : ""));
-                        if (more > 0) console.WriteLine("  ほか " + more + " 件（ここに出していない物も対象です）");
+                        {
+                            string line = PartyLine(p.Name, p.Pid, p.StartedAt);
+                            console.WriteLine(!end && p.TerminateOnly ? Words.T("{0}　サービスが再起動したため、フリーズの解除はできません（終了はできます）", line) : line);
+                        }
+                        if (more > 0) console.WriteLine(MoreNotShown(more));
                     }
                     if (more == 0) shown = rows.Select(p => new ShownParty(p.Pid, p.StartedAt)).ToList();
                 }
-                console.WriteLine("続けるにはパスワードを入れてください。");
-                var pw = console.ReadSecret("パスワード: ", end ? "終了する" : "フリーズを解除する");
-                if (string.IsNullOrEmpty(pw)) { console.WriteLine("パスワードが空です。何もしませんでした。"); return 1; }
+                console.WriteLine(Words.T("続けるにはパスワードを入れてください。"));
+                var pw = console.ReadSecret(PasswordPrompt, end ? Words.T("終了する") : Words.T("フリーズを解除する"));
+                if (string.IsNullOrEmpty(pw)) { console.WriteLine(Words.T("パスワードが空です。何もしませんでした。")); return 1; }
                 req = new AdminRequest(end ? AdminProtocol.TerminateKind : AdminProtocol.UnfreezeKind, pw, Shown: shown);
                 settlePassword = pw;
                 break;
@@ -189,31 +221,31 @@ public static class ConfirmFlow
             case ConfirmMode.AddPlace:
             case ConfirmMode.RemovePlace:
             {
-                if (string.IsNullOrWhiteSpace(o.Place)) { console.WriteLine("フォルダが指定されていません。何もしませんでした。"); return 3; }
+                if (string.IsNullOrWhiteSpace(o.Place)) { console.WriteLine(Words.T("フォルダが指定されていません。何もしませんでした。")); return 3; }
                 bool add = mode == ConfirmMode.AddPlace;
                 console.WriteLine(add
-                    ? "守る場所に足します: " + o.Place + "（囮を置いて見張りを始めます）。続けるにはパスワードを入れてください。"
-                    : "守る場所から外します: " + o.Place + "（控えと一致した、CC Canary の囮だけを片付けます。ほかのファイルには触りません）。続けるにはパスワードを入れてください。");
-                var pw = console.ReadSecret("パスワード: ");
-                if (string.IsNullOrEmpty(pw)) { console.WriteLine("パスワードが空です。何もしませんでした。"); return 1; }
+                    ? Words.T("守る場所に足します: {0}（囮を置いて見張りを始めます）。続けるにはパスワードを入れてください。", o.Place)
+                    : Words.T("守る場所から外します: {0}（控えと一致した、CC Canary の囮だけを片付けます。ほかのファイルには触りません）。続けるにはパスワードを入れてください。", o.Place));
+                var pw = console.ReadSecret(PasswordPrompt);
+                if (string.IsNullOrEmpty(pw)) { console.WriteLine(Words.T("パスワードが空です。何もしませんでした。")); return 1; }
                 req = new AdminRequest(add ? AdminProtocol.AddPlaceKind : AdminProtocol.RemovePlaceKind, pw, Place: o.Place);
                 break;
             }
             case ConfirmMode.SetAttribution:
             {
                 // a command line built by hand may carry nothing or a value out of range: refuse here as well, before a password is asked
-                if (AttributionSettings.Problem(o.Before, o.After, o.Deadline) is { } problem) { console.WriteLine(problem + "。何もしませんでした。"); return 3; }
-                console.WriteLine("照合の時間の幅を変えます: " + AttributionSettingsWording.Values(new AttributionSettings(o.Before!.Value, o.After!.Value, o.Deadline!.Value)) + "。次に囮が鳴った時から効きます。続けるにはパスワードを入れてください。");
-                var pw = console.ReadSecret("パスワード: ");
-                if (string.IsNullOrEmpty(pw)) { console.WriteLine("パスワードが空です。何もしませんでした。"); return 1; }
+                if (AttributionSettings.Problem(o.Before, o.After, o.Deadline) is { } problem) { console.WriteLine(Words.T("{0}。何もしませんでした。", problem)); return 3; }
+                console.WriteLine(Words.T("照合の時間の幅を変えます: {0}。次に囮が鳴った時から効きます。続けるにはパスワードを入れてください。", AttributionSettingsWording.Values(new AttributionSettings(o.Before!.Value, o.After!.Value, o.Deadline!.Value))));
+                var pw = console.ReadSecret(PasswordPrompt);
+                if (string.IsNullOrEmpty(pw)) { console.WriteLine(Words.T("パスワードが空です。何もしませんでした。")); return 1; }
                 req = new AdminRequest(AdminProtocol.SetAttributionSettingsKind, pw, WindowBeforeMs: o.Before, WindowAfterMs: o.After, DeadlineMs: o.Deadline);
                 break;
             }
             case ConfirmMode.ResetAttribution:
             {
-                console.WriteLine("照合の時間の幅を既定に戻します（" + AttributionSettingsWording.DefaultLine + "）。続けるにはパスワードを入れてください。");
-                var pw = console.ReadSecret("パスワード: ");
-                if (string.IsNullOrEmpty(pw)) { console.WriteLine("パスワードが空です。何もしませんでした。"); return 1; }
+                console.WriteLine(Words.T("照合の時間の幅を既定に戻します（{0}）。続けるにはパスワードを入れてください。", AttributionSettingsWording.DefaultLine));
+                var pw = console.ReadSecret(PasswordPrompt);
+                if (string.IsNullOrEmpty(pw)) { console.WriteLine(Words.T("パスワードが空です。何もしませんでした。")); return 1; }
                 req = new AdminRequest(AdminProtocol.ResetAttributionSettingsKind, pw);
                 break;
             }
@@ -228,12 +260,12 @@ public static class ConfirmFlow
                 // Only when one is set is the present one asked (on the first time any answer to it would be ignored, and it reads like the box for the new one). Not known = asked, as before.
                 string? readFrom = statusPipe ?? (o.PipeName == AdminProtocol.DefaultPipeName ? IpcProtocol.DefaultPipeName : null);   // another admin pipe (tests) does not belong to the installed service
                 bool first = readFrom is not null && await StatusPipeClient.ReadStatusAsync(readFrom, TimeSpan.FromSeconds(5), ct).ConfigureAwait(false) is { IsOk: true, Response.PasswordSet: false };
-                console.WriteLine(first ? "はじめのパスワードを決めます。終了する・フリーズを解除する・場所を足す時に使います。"
-                    : "パスワードを変えます（まだ決めていない時は、今のパスワードは空のまま Enter）。");
-                var old = first ? null : console.ReadSecret("今のパスワード: ");
-                var n1 = console.ReadSecret(first ? "決めるパスワード: " : "新しいパスワード: ");
-                var n2 = console.ReadSecret(first ? "決めるパスワード（もう一度）: " : "新しいパスワード（もう一度）: ");
-                if (string.IsNullOrEmpty(n1) || n1 != n2) { console.WriteLine("パスワードが空か、2 回が一致しません。何もしませんでした。"); return 1; }
+                console.WriteLine(first ? Words.T("はじめのパスワードを決めます。終了する・フリーズを解除する・場所を足す時に使います。")
+                    : Words.T("パスワードを変えます（まだ決めていない時は、今のパスワードは空のまま Enter）。"));
+                var old = first ? null : console.ReadSecret(Words.T("今のパスワード: "));
+                var n1 = console.ReadSecret(first ? Words.T("決めるパスワード: ") : Words.T("新しいパスワード: "));
+                var n2 = console.ReadSecret(first ? Words.T("決めるパスワード（もう一度）: ") : Words.T("新しいパスワード（もう一度）: "));
+                if (string.IsNullOrEmpty(n1) || n1 != n2) { console.WriteLine(Words.T("パスワードが空か、2 回が一致しません。何もしませんでした。")); return 1; }
                 req = new AdminRequest(AdminProtocol.SetPasswordKind, string.IsNullOrEmpty(old) ? null : old, n1);
                 break;
             }
@@ -258,22 +290,29 @@ public static class ConfirmFlow
     private sealed class Count { public int Value; }
 
     private static string PartyLine(string name, int pid, DateTimeOffset startedAt) =>
-        "  " + SafeText.Clean(name) + "（PID " + pid + "、" + startedAt.ToLocalTime().ToString("M/d HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture) + " 開始）";
+        Words.T("  {0}（PID {1}、{2} 開始）", SafeText.Clean(DetectionViewModel.PartyName(name)), pid, startedAt.ToLocalTime().ToString("M/d HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture));
+
+    private static string PasswordPrompt => Words.T("パスワード: ");
+    private static string NextHead(bool end) => end ? Words.T("次のプロセスを終了します") : Words.T("次のプロセスのフリーズを解除します");
+    private static string MoreNotShown(int more) => Words.T("  ほか {0} 件（ここに出していない物も対象です）", more);
 
     /// <summary>1.5.1: one line for each opponent the service says it dealt with (nothing for an older service: its words alone), then the service's words.</summary>
     private static void SaySettlement(IConfirmConsole console, AdminRequest req, AdminResponse res)
     {
         bool end = req.Kind == AdminProtocol.TerminateKind;
         foreach (var p in res.Settled ?? [])
-            console.WriteLine(PartyLine(p.Name, p.Pid, p.StartedAt) + p.How switch
+        {
+            string line = PartyLine(p.Name, p.Pid, p.StartedAt);
+            console.WriteLine(p.How switch
             {
-                SettledHow.Terminated => "を終了しました",
-                SettledHow.Unfrozen => "のフリーズを解除しました",
-                SettledHow.Gone => "は、もう居ませんでした",
-                SettledHow.LeftRunning => "は、フリーズしないまま進めました",
-                _ => end ? "の終了を確かめられませんでした" : "のフリーズの解除を確かめられませんでした",
+                SettledHow.Terminated => Words.T("{0}を終了しました", line),
+                SettledHow.Unfrozen => Words.T("{0}のフリーズを解除しました", line),
+                SettledHow.Gone => Words.T("{0}は、もう居ませんでした", line),
+                SettledHow.LeftRunning => Words.T("{0}は、フリーズしないまま進めました", line),
+                _ => end ? Words.T("{0}の終了を確かめられませんでした", line) : Words.T("{0}のフリーズの解除を確かめられませんでした", line),
             });
-        if (res.SettledMore > 0) console.WriteLine("  ほか " + res.SettledMore + " 件");
+        }
+        if (res.SettledMore > 0) console.WriteLine(Words.T("  ほか {0} 件", res.SettledMore));
         console.WriteLine(res.Message);
     }
 
@@ -291,12 +330,12 @@ public static class ConfirmFlow
             bool end = req.Kind == AdminProtocol.TerminateKind;
             console.WriteLine(res.Message);
             if (asks.Value++ >= MaxListAsks) { console.WriteLine(TooManyListsWords); return (null, 1, req); }
-            console.WriteLine(end ? "次のプロセスを終了します" : "次のプロセスのフリーズを解除します");
+            console.WriteLine(NextHead(end));
             foreach (var p in now) console.WriteLine(PartyLine(p.Name, p.Pid, p.StartedAt));
-            if (res.CurrentMore > 0) console.WriteLine("  ほか " + res.CurrentMore + " 件（ここに出していない物も対象です）");
-            if (!IsYes(console.ReadFreshLine(end ? TerminateChangedQuestion : UnfreezeChangedQuestion)))
+            if (res.CurrentMore > 0) console.WriteLine(MoreNotShown(res.CurrentMore));
+            if (!IsYes(console.ReadFreshLine(new FreshQuestion(FreshKind.YesNo, end ? TerminateChangedText : UnfreezeChangedText, GoAheadKeys))))
             {
-                console.WriteLine(end ? "ここでは終了していません。" : "ここではフリーズを解除していません。");
+                console.WriteLine(end ? Words.T("ここでは終了していません。") : Words.T("ここではフリーズを解除していません。"));
                 return (null, first ? NothingExitCode : 1, req);
             }
             req = req with { Shown = res.CurrentMore > 0 ? null : now.Select(p => new ShownParty(p.Pid, p.StartedAt)).ToList() };
@@ -319,21 +358,21 @@ public static class ConfirmFlow
             {
                 if (ackAsked) break;   // once: an answer that still waits does not start another loop (also when it carries a list)
                 ackAsked = true;
-                console.WriteLine("置き直しに進む前に、承知が要る検知があります。");
+                console.WriteLine(Words.T("置き直しに進む前に、承知が要る検知があります。"));
                 var outcome = await AckLoopAsync(o, console, waiting, password, ct).ConfigureAwait(false);
-                if (outcome.Kind == AckOutcomeKind.Declined) { console.WriteLine("承知が済むまで置き直しに進めません。"); return 1; }
+                if (outcome.Kind == AckOutcomeKind.Declined) { console.WriteLine(Words.T("承知が済むまで置き直しに進めません。")); return 1; }
                 if (outcome.Kind != AckOutcomeKind.AllAcked) return outcome.ExitCode;
-                console.WriteLine("承知が済みました。もう一度、同じ操作を送ります。");
+                console.WriteLine(Words.T("承知が済みました。もう一度、同じ操作を送ります。"));
                 next = first;
             }
             else if (res.Unstoppable is { Count: > 0 } list && !string.IsNullOrEmpty(res.UnstoppableMark))
             {
                 if (lists >= MaxListAsks) { console.WriteLine(TooManyListsWords); return 1; }
                 if (lists++ > 0) console.WriteLine(ListChangedWords);
-                console.WriteLine(UnstoppableHead + "（全部で " + res.UnstoppableCount + " 件）。");
+                console.WriteLine(Words.T("{0}（全部で {1} 件）。", UnstoppableHead, res.UnstoppableCount));
                 foreach (var p in list) console.WriteLine(UnstoppableLine(p));
                 console.WriteLine(UnstoppableTail);
-                if (!IsYes(console.ReadFreshLine(GoOnQuestion))) { console.WriteLine(GoOnDeclinedWords); return 1; }
+                if (!IsYes(console.ReadFreshLine(new FreshQuestion(FreshKind.YesNo, GoOnText, GoAheadKeys)))) { console.WriteLine(GoOnDeclinedWords); return 1; }
                 next = first with { GoOnMark = res.UnstoppableMark };
             }
             else break;
@@ -349,7 +388,7 @@ public static class ConfirmFlow
 
     /// <summary>B63-2: one opponent of the list. The start time goes to the second (a PID can be used again).</summary>
     internal static string UnstoppableLine(UnstoppableParty p) =>
-        "  " + p.Name + "（PID " + p.Pid + "、開始 " + p.StartedAt.ToLocalTime().ToString("M/d HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture) + "）";
+        Words.T("  {0}（PID {1}、開始 {2}）", DetectionViewModel.PartyName(p.Name), p.Pid, p.StartedAt.ToLocalTime().ToString("M/d HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture));
 
     /// <summary>B63-2: the question is shown first, then what was typed until now is thrown away, then the answer is read. When it cannot be thrown away there is no answer (null = does not go on).</summary>
     public static string? ReadFresh(string prompt, Action<string> write, Func<bool> discardTyped, Func<string?> readLine, Action<string> say)
@@ -367,20 +406,22 @@ public static class ConfirmFlow
     /// <summary>Sends one request. A null response means the call did not get an answer (the words are already said) and Code is the exit code.</summary>
     private static async Task<(AdminResponse? Res, int Code)> CallAsync(ConfirmOptions o, IConfirmConsole console, AdminRequest req, CancellationToken ct)
     {
+        // the answer is wanted in this screen's language (every request of the flow leaves here: first, again, acknowledgement)
+        req = req with { Lang = Words.Code(Words.Current) };
         var call = await AdminPipeClient.SendAsync(o.PipeName, req, Timeout, ct).ConfigureAwait(false);
         switch (call.Kind)
         {
             case AdminCallKind.NotConnected:
-                console.WriteLine("CC Canary のサービスに繋がりません（止まっているか、このウィンドウに権限がありません）。");
+                console.WriteLine(Words.T("CC Canary のサービスに繋がりません（止まっているか、このウィンドウに権限がありません）。"));
                 return (null, 2);
             case AdminCallKind.Timeout:
-                console.WriteLine("サービスが時間内に答えませんでした。状態を確かめてください。");
+                console.WriteLine(Words.T("サービスが時間内に答えませんでした。状態を確かめてください。"));
                 return (null, 1);
             case AdminCallKind.Untrusted:
                 console.WriteLine(PipeOwner.UntrustedWords);
                 return (null, 2);
             case AdminCallKind.BadReply:
-                console.WriteLine("サービスの答えが読めませんでした。");
+                console.WriteLine(Words.T("サービスの答えが読めませんでした。"));
                 return (null, 1);
         }
         return (call.Response!, 0);
@@ -395,9 +436,9 @@ public static class ConfirmFlow
     /// </summary>
     private static async Task<int> RunAcknowledgeAsync(ConfirmOptions o, IConfirmConsole console, CancellationToken ct)
     {
-        console.WriteLine("承知が要る検知の一覧を見て、承知するかを選びます。承知は、危険（囮に触ったプロセスが分からない・フリーズできなかったプロセスがある、など）が残ったまま進むことを引き受ける操作です。続けるにはパスワードを入れてください。");
-        var pw = console.ReadSecret("パスワード: ");
-        if (string.IsNullOrEmpty(pw)) { console.WriteLine("パスワードが空です。何もしませんでした。"); return 1; }
+        console.WriteLine(Words.T("承知が要る検知の一覧を見て、承知するかを選びます。承知は、危険（囮に触ったプロセスが分からない・フリーズできなかったプロセスがある、など）が残ったまま進むことを引き受ける操作です。続けるにはパスワードを入れてください。"));
+        var pw = console.ReadSecret(PasswordPrompt);
+        if (string.IsNullOrEmpty(pw)) { console.WriteLine(Words.T("パスワードが空です。何もしませんでした。")); return 1; }
         var (res, code) = await CallAsync(o, console, new AdminRequest(AdminProtocol.AcknowledgeKind, pw), ct).ConfigureAwait(false);
         if (res is null) return code;
         if (res.Result != AdminResult.BadRequest)
@@ -408,17 +449,17 @@ public static class ConfirmFlow
         }
         if (res.Detections is not { Count: > 0 } list)
         {
-            console.WriteLine("承知が要る検知は、今ありません。");
+            console.WriteLine(Words.T("承知が要る検知は、今ありません。"));
             return 0;
         }
         var outcome = await AckLoopAsync(o, console, list, pw, ct).ConfigureAwait(false);
         switch (outcome.Kind)
         {
             case AckOutcomeKind.AllAcked:
-                console.WriteLine("承知が済みました。置き直しに進むには、終了かフリーズ解除の操作をもう一度してください。");
+                console.WriteLine(Words.T("承知が済みました。置き直しに進むには、終了かフリーズ解除の操作をもう一度してください。"));
                 return 0;
             case AckOutcomeKind.Declined:
-                console.WriteLine("承知しなかった検知があります。承知が済むまで置き直しに進めません。");
+                console.WriteLine(Words.T("承知しなかった検知があります。承知が済むまで置き直しに進めません。"));
                 return 1;
             default:
                 return outcome.ExitCode;
@@ -431,7 +472,7 @@ public static class ConfirmFlow
     /// </summary>
     private static async Task<AckOutcome> AckLoopAsync(ConfirmOptions o, IConfirmConsole console, IReadOnlyList<DetectionAckInfo> list, string password, CancellationToken ct)
     {
-        console.WriteLine("承知が要る検知は " + list.Count + " 件です。");
+        console.WriteLine(Words.T("承知が要る検知は {0} 件です。", list.Count));
         foreach (var d in list) console.WriteLine("  " + AckWording.Line(d, advice: false));
         var declined = new HashSet<int>();
         var reasked = new Dictionary<int, int>();
@@ -446,14 +487,14 @@ public static class ConfirmFlow
             if (d is null) break;
             if (++steps > MaxAckSteps)
             {
-                console.WriteLine("承知の確かめが続きすぎました。ここで止めます。状態を確かめてから、もう一度やり直してください。");
+                console.WriteLine(Words.T("承知の確かめが続きすぎました。ここで止めます。状態を確かめてから、もう一度やり直してください。"));
                 return new AckOutcome(AckOutcomeKind.Failed);
             }
             // B47: the line of the very detection asked is said right before the question, every time (a detection that came in a later answer is never asked by its number alone)
-            console.WriteLine(repeat ? "確かめた時から変わっています。新しい内容: " + AckWording.Line(d) : "  " + AckWording.Line(d));
+            console.WriteLine(repeat ? Words.T("確かめた時から変わっています。新しい内容: {0}", AckWording.Line(d)) : "  " + AckWording.Line(d));
             repeat = false;
             // B68: only what is typed after the question counts (a "y" typed ahead would acknowledge a detection nobody has read).
-            var answer = console.ReadFreshLine("検知 " + d.Id + " を承知して進めますか（y・yes・はい = 承知する / ほかのキー = 承知しない）: ");
+            var answer = console.ReadFreshLine(new FreshQuestion(FreshKind.YesNo, Words.T("検知 {0} を承知して進めますか", d.Id), Words.T("（y・yes・はい = 承知する / ほかのキー = 承知しない）: ")));
             if (!IsYes(answer)) { declined.Add(d.Id); continue; }
 
             var (res, code) = await CallAsync(o, console, new AdminRequest(AdminProtocol.AcknowledgeKind, password, DetectionId: d.Id, Mark: d.Mark), ct).ConfigureAwait(false);
@@ -471,7 +512,7 @@ public static class ConfirmFlow
                     reasked[d.Id] = reasked.GetValueOrDefault(d.Id) + 1;
                     if (reasked[d.Id] > MaxReask)
                     {
-                        console.WriteLine("検知 " + d.Id + " の内容が、確かめるたびに変わっています。ここで止めます。状態を確かめてから、もう一度やり直してください。");
+                        console.WriteLine(Words.T("検知 {0} の内容が、確かめるたびに変わっています。ここで止めます。状態を確かめてから、もう一度やり直してください。", d.Id));
                         return new AckOutcome(AckOutcomeKind.Failed);
                     }
                     console.WriteLine(res.Message);

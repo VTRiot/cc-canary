@@ -52,7 +52,7 @@ public sealed class ScreenWordsTests
     [Fact]
     public void Neither_the_installer_nor_the_guide_to_use_says_them()
     {
-        var files = Files(Path.Combine("tools", "install"), ".iss", ".ps1").Append(Path.Combine(Root(), "docs", "使い方.md")).ToList();
+        var files = Files(Path.Combine("tools", "install"), ".iss", ".ps1").Append(Path.Combine(Root(), "docs", "使い方.md")).Where(File.Exists).ToList();   // the published copy has no guide
         Assert.True(files.Count >= 3, "files: " + files.Count);
         Assert.Empty(files.SelectMany(f => File.ReadAllLines(f).Where(l => Old.IsMatch(l)).Select(l => Path.GetFileName(f) + ": " + l.Trim())));
     }

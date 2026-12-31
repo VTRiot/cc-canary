@@ -122,7 +122,10 @@ public enum RemovePlaceKind
 /// <param name="Removed">Decoy items taken away.</param>
 /// <param name="AlreadyGone">Items the record listed that were not on disk.</param>
 /// <param name="Kept">Items left on disk, with the reason.</param>
-public sealed record RemovePlaceReport(RemovePlaceKind Kind, int Removed = 0, int AlreadyGone = 0, IReadOnlyList<KeptDecoy>? Kept = null, string? Detail = null);
+public sealed record RemovePlaceReport(RemovePlaceKind Kind, int Removed = 0, int AlreadyGone = 0, IReadOnlyList<KeptDecoy>? Kept = null, RemovePlaceWhy Why = RemovePlaceWhy.None);
+
+/// <summary>Why nothing was taken away, or why the place stayed. A kind, not a sentence: the sentence is made where the request is answered, in its language.</summary>
+public enum RemovePlaceWhy { None, DetectionCameIn, NoRecord, RecordUnreadable, RecordOfAnotherPlace, PlaceNotFound, RemovalFailed }
 
 /// <summary>What a person decided for the frozen opponents (after the password was checked).</summary>
 public enum ResolveAction { Terminate, Unfreeze }
@@ -417,7 +420,6 @@ public sealed partial class WatchEngine : IDisposable
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
                 Note("could not save the attribution settings: " + e.Message);
-                problem = "設定を保存できませんでした。今の値のままです";
                 return AttributionChange.SaveFailed;
             }
             _attrSettings = next;
@@ -587,7 +589,7 @@ public sealed partial class WatchEngine : IDisposable
                 if (!t.Accepted)
                 {
                     Note(p.Path + ": a detection came in during the removal; the place stays in the list");
-                    return rep with { Kind = RemovePlaceKind.Busy, Detail = "検知が入ったので、場所は一覧に残しました" };
+                    return rep with { Kind = RemovePlaceKind.Busy, Why = RemovePlaceWhy.DetectionCameIn };
                 }
                 Moved(p, p.State, PlaceEvent.RemovePlace, t.State);
                 p.State = t.State;
@@ -605,28 +607,28 @@ public sealed partial class WatchEngine : IDisposable
     {
         string lf = _opt.LedgerFileFor(p.Path);
         var load = LedgerStore.Load(lf);
-        if (load.Status == LedgerLoadStatus.Missing) return new RemovePlaceReport(RemovePlaceKind.RemovedNothingTaken, Detail: "囮の控えが無いので、囮は片付けていません");
+        if (load.Status == LedgerLoadStatus.Missing) return new RemovePlaceReport(RemovePlaceKind.RemovedNothingTaken, Why: RemovePlaceWhy.NoRecord);
         if (load.Status == LedgerLoadStatus.Corrupt)
         {
             Note(p.Path + ": the decoy record is unusable: " + load.Problem);
-            return new RemovePlaceReport(RemovePlaceKind.RemovedNothingTaken, Detail: "囮の控えが読めないので、囮は片付けていません");
+            return new RemovePlaceReport(RemovePlaceKind.RemovedNothingTaken, Why: RemovePlaceWhy.RecordUnreadable);
         }
         if (!string.Equals(PlaceStore.NormalizeKey(load.Ledger!.Root), p.Path, StringComparison.OrdinalIgnoreCase))
         {
             Note(p.Path + ": the decoy record belongs to " + load.Ledger.Root);
-            return new RemovePlaceReport(RemovePlaceKind.RemovedNothingTaken, Detail: "囮の控えが別の場所の物なので、囮は片付けていません");
+            return new RemovePlaceReport(RemovePlaceKind.RemovedNothingTaken, Why: RemovePlaceWhy.RecordOfAnotherPlace);
         }
         if (!Directory.Exists(p.Path))
         {
             Note(p.Path + ": the place is gone; no decoys taken away (the record is kept)");
-            return new RemovePlaceReport(RemovePlaceKind.RemovedNothingTaken, Detail: "場所が見つからないので、囮は片付けていません（控えは残しました）");
+            return new RemovePlaceReport(RemovePlaceKind.RemovedNothingTaken, Why: RemovePlaceWhy.PlaceNotFound);
         }
         RemoveOutcome o;
         try { o = DecoyRemover.RemoveMatching(p.Path, load.Ledger); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
         {
             Note(p.Path + ": taking the decoys away failed: " + e.GetType().Name + ": " + e.Message);
-            return new RemovePlaceReport(RemovePlaceKind.RemovedNothingTaken, Detail: "囮を片付けられませんでした");
+            return new RemovePlaceReport(RemovePlaceKind.RemovedNothingTaken, Why: RemovePlaceWhy.RemovalFailed);
         }
         try
         {

@@ -2,6 +2,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using CcCanary.Core.Language;
 using CcCanary.Core.State;
 using CcCanary.Core.Tray;
 using CcCanary.Core.Decoys;
@@ -36,10 +37,10 @@ public sealed class GuideView
         var profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         (string Name, string Path)[] all =
         [
-            ("ドキュメント", Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)),
-            ("ピクチャ", Environment.GetFolderPath(Environment.SpecialFolder.MyPictures)),
-            ("デスクトップ", Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory)),
-            ("ダウンロード", profile.Length == 0 ? "" : Path.Combine(profile, "Downloads")),
+            (Words.T("ドキュメント"), Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)),
+            (Words.T("ピクチャ"), Environment.GetFolderPath(Environment.SpecialFolder.MyPictures)),
+            (Words.T("デスクトップ"), Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory)),
+            (Words.T("ダウンロード"), profile.Length == 0 ? "" : Path.Combine(profile, "Downloads")),
         ];
         return [drive, .. all.Where(f => f.Path.Length > 0)];
     }
@@ -86,7 +87,7 @@ public sealed class GuideView
                 if (_shell.Footer is { } shown) shown.IsEnabled = true;
             });
         }
-        _shell.Header = Kit.Steps((int)_model.Step, (Glyph.Home, "ようこそ"), (Glyph.Lock, "パスワード"), (Glyph.Folder, "守る場所"), (Glyph.ShieldCheck, "できあがり"));
+        _shell.Header = Kit.Steps((int)_model.Step, (Glyph.Home, Words.T("ようこそ")), (Glyph.Lock, Words.T("パスワード")), (Glyph.Folder, Words.T("守る場所")), (Glyph.ShieldCheck, Words.T("できあがり")));
         _shell.Corner = Kit.Canary(_model.Step == GuideStep.Done ? CanaryPose.Lantern : CanaryPose.Stand);
         switch (_model.Step)
         {
@@ -103,10 +104,10 @@ public sealed class GuideView
     private void Welcome()
     {
         var words = Kit.Column(26,
-            Kit.Text("CC Canary へようこそ", 46, bold: true),
-            Kit.Text("大事なフォルダの先頭に、囮（おとり）を置いて見張ります。", Metrics.TitleText),
-            Kit.Text("囮が消されたら、消している処理をフリーズして知らせます。", Metrics.TitleText),
-            Kit.Text("これから、パスワードと守るフォルダを決めます。", Metrics.TitleText));
+            Kit.Text(Words.T("CC Canary へようこそ"), 46, bold: true),
+            Kit.Text(Words.T("大事なフォルダの先頭に、囮（おとり）を置いて見張ります。"), Metrics.TitleText),
+            Kit.Text(Words.T("囮が消されたら、消している処理をフリーズして知らせます。"), Metrics.TitleText),
+            Kit.Text(Words.T("これから、パスワードと守るフォルダを決めます。"), Metrics.TitleText));
         words.VerticalAlignment = VerticalAlignment.Center;
         _shell.Corner = null;
         var row = new Grid();
@@ -118,8 +119,8 @@ public sealed class GuideView
         Grid.SetColumn(card, 1);
         row.Children.Add(bird);
         row.Children.Add(card);
-        _shell.Body = WithMessage(row, "確かめています…");
-        _shell.Footer = Footer(Default(Button(Kit.PrimaryButton("はじめる", Glyph.ArrowRight), () => _ = _model.BeginAsync())));
+        _shell.Body = WithMessage(row, Words.T("確かめています…"));
+        _shell.Footer = Footer(Default(Button(Kit.PrimaryButton(Words.T("はじめる"), Glyph.ArrowRight), () => _ = _model.BeginAsync())));
     }
 
     // ---- 2 --------------------------------------------------------------------------------------------------
@@ -127,12 +128,12 @@ public sealed class GuideView
     private void Password()
     {
         bool current = _model.AskCurrent;
-        var first = Field(current ? "今のパスワード" : "決めるパスワード");
-        var second = current ? null : Field("決めるパスワード（もう一度）");
+        var first = Field(current ? Words.T("今のパスワード") : Words.T("決めるパスワード"));
+        var second = current ? null : Field(Words.T("決めるパスワード（もう一度）"));
         First = first;
         Second = second;
 
-        var next = Button(Kit.PrimaryButton("次へ", Glyph.ArrowRight), () =>
+        var next = Button(Kit.PrimaryButton(Words.T("次へ"), Glyph.ArrowRight), () =>
         {
             string a = first.Password, b = second?.Password ?? "";
             ClearFields();
@@ -143,9 +144,9 @@ public sealed class GuideView
         void Check()
         {
             var problem = current ? null : GuideModel.CheckNew(first.Password, second!.Password);
-            hint.Text = current ? "守る場所を足すのに要ります。"
-                : first.Password.Length == 0 ? "同じものを 2 回入れて決めます。"
-                : problem ?? "一致しました。";
+            hint.Text = current ? Words.T("守る場所を足すのに要ります。")
+                : first.Password.Length == 0 ? Words.T("同じものを 2 回入れて決めます。")
+                : problem ?? Words.T("一致しました。");
             hint.SetResourceReference(TextBlock.ForegroundProperty, !current && first.Password.Length > 0 ? (problem is null ? Keys.Good : Keys.Caution) : Keys.Muted);
             next.IsEnabled = !_model.Busy && (current ? first.Password.Length > 0 : problem is null);
         }
@@ -154,16 +155,16 @@ public sealed class GuideView
         Check();
 
         var fields = Kit.Column(14,
-            Kit.Text("フリーズの対象を終わらせる・フリーズを解除する・守る場所を変える時に聞きます。"),
-            current ? null : Kit.Text("決めるパスワード", Metrics.SmallText + 2), first,
-            second is null ? null : Kit.Text("もう一度", Metrics.SmallText + 2), second,
+            Kit.Text(Words.T("フリーズの対象を終わらせる・フリーズを解除する・守る場所を変える時に聞きます。")),
+            current ? null : Kit.Text(Words.T("決めるパスワード"), Metrics.SmallText + 2), first,
+            second is null ? null : Kit.Text(Words.T("もう一度"), Metrics.SmallText + 2), second,
             hint);
-        var card = Kit.Section(Glyph.Lock, current ? "今のパスワード" : "パスワードを決める", fields);
+        var card = Kit.Section(Glyph.Lock, current ? Words.T("今のパスワード") : Words.T("パスワードを決める"), fields);
         card.MaxWidth = 1000;
         card.HorizontalAlignment = HorizontalAlignment.Left;
         card.VerticalAlignment = VerticalAlignment.Top;
-        _shell.Body = WithMessage(card, "確かめています…");
-        _shell.Footer = Footer(Button(Kit.SecondaryButton("戻る", Glyph.ArrowLeft), _model.Back), next);
+        _shell.Body = WithMessage(card, Words.T("確かめています…"));
+        _shell.Footer = Footer(Button(Kit.SecondaryButton(Words.T("戻る"), Glyph.ArrowLeft), _model.Back), next);
         first.Loaded += (_, _) => first.Focus();
     }
 
@@ -180,20 +181,20 @@ public sealed class GuideView
     // ---- 3 --------------------------------------------------------------------------------------------------
 
     // What one place gets. The names and the number come from the plan.
-    public const string RootPlacedWords = "ドライブの直下には、フォルダ 2 つだけを置きます。";
-    public const string Recommended = "いちばんのおすすめ";
+    public static string RootPlacedWords => Words.T("ドライブの直下には、フォルダ 2 つだけを置きます。");
+    public static string Recommended => Words.T("いちばんのおすすめ");
 
-    public static readonly string PlacedWords = "選んだフォルダに、フォルダ 2 つ（" + DecoyPlan.HeadName(0) + " と " + DecoyPlan.TailName + "）とファイル 1 つ（"
-        + DecoyPlan.HeadTopFileName + "）を置きます。\n" + DecoyPlan.HeadName(0) + " の中に、囮のファイルが " + DecoyPlan.HeadCount + " 個入ります。\n"
-        + RootPlacedWords;
+    public static string PlacedWords => Words.T("選んだフォルダに、フォルダ 2 つ（{0} と {1}）とファイル 1 つ（{2}）を置きます。", DecoyPlan.HeadName(0), DecoyPlan.TailName, DecoyPlan.HeadTopFileName)
+        + "\n" + Words.T("{0} の中に、囮のファイルが {1} 個入ります。", DecoyPlan.HeadName(0), DecoyPlan.HeadCount)
+        + "\n" + RootPlacedWords;
 
     private void Places()
     {
         var added = Kit.Column(14, [.. _model.Places.Select(PlaceLine)]);
-        if (_model.Places.Count == 0) added.Children.Add(Kit.Text(_model.PlacesKnown ? "まだありません" : "一覧を読めませんでした", colour: Keys.Muted));
+        if (_model.Places.Count == 0) added.Children.Add(Kit.Text(_model.PlacesKnown ? Words.T("まだありません") : Words.T("一覧を読めませんでした"), colour: Keys.Muted));
         var offers = Kit.Column(10, [.. _suggested.Select(Offer)]);
-        if (_suggested.Count == 0) offers.Children.Add(Kit.Text("「フォルダを足す」で選んでください", colour: Keys.Muted));
-        var pick = Button(Kit.SecondaryButton("フォルダを足す", Glyph.Plus), () =>
+        if (_suggested.Count == 0) offers.Children.Add(Kit.Text(Words.T("「フォルダを足す」で選んでください"), colour: Keys.Muted));
+        var pick = Button(Kit.SecondaryButton(Words.T("フォルダを足す"), Glyph.Plus), () =>
         {
             if (_pickFolder() is { Length: > 0 } folder) _ = _model.AddPlaceAsync(folder);
         });
@@ -203,8 +204,8 @@ public sealed class GuideView
         DockPanel.SetDock(pick, Dock.Bottom);
         mine.Children.Add(pick);
         mine.Children.Add(Kit.Scroll(added));
-        var left = Titled(Glyph.ShieldCheck, "守る場所", mine);
-        var right = Titled(Glyph.Folder, "よく使うフォルダ", Kit.Scroll(offers));
+        var left = Titled(Glyph.ShieldCheck, Words.T("守る場所"), mine);
+        var right = Titled(Glyph.Folder, Words.T("よく使うフォルダ"), Kit.Scroll(offers));
 
         var lists = new Grid();
         lists.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(11, GridUnitType.Star) });
@@ -220,18 +221,18 @@ public sealed class GuideView
         DockPanel.SetDock(what, Dock.Bottom);
         body.Children.Add(what);
         body.Children.Add(lists);
-        _shell.Body = WithMessage(body, "囮を置いています。数秒かかります…");
+        _shell.Body = WithMessage(body, Words.T("囮を置いています。数秒かかります…"));
 
-        var next = Button(Kit.PrimaryButton("次へ", Glyph.ArrowRight), () => _ = _model.FinishAsync());
+        var next = Button(Kit.PrimaryButton(Words.T("次へ"), Glyph.ArrowRight), () => _ = _model.FinishAsync());
         next.IsEnabled = !_model.Busy && _model.Places.Count > 0;
-        _shell.Footer = Footer(next, _model.Places.Count > 0 ? null : Button(Kit.SecondaryButton("あとで足す"), () => _ = _model.FinishAsync()));
+        _shell.Footer = Footer(next, _model.Places.Count > 0 ? null : Button(Kit.SecondaryButton(Words.T("あとで足す")), () => _ = _model.FinishAsync()));
     }
 
     private UIElement Offer((string Name, string Path) folder)
     {
         bool listed = _model.Places.Any(p => string.Equals(p.Path.TrimEnd('\\'), folder.Path.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase));
-        var add = Button(Kit.SmallButton(listed ? "追加済み" : "足す"), () => _ = _model.AddPlaceAsync(folder.Path));
-        AutomationProperties.SetName(add, folder.Name + "を足す");
+        var add = Button(Kit.SmallButton(listed ? Words.T("追加済み") : Words.T("足す")), () => _ = _model.AddPlaceAsync(folder.Path));
+        AutomationProperties.SetName(add, Words.T("{0}を足す", folder.Name));
         add.MinWidth = 120;
         add.VerticalAlignment = VerticalAlignment.Center;
         if (listed) add.IsEnabled = false;
@@ -253,9 +254,9 @@ public sealed class GuideView
     private void Done()
     {
         var list = Kit.Column(14, [.. _model.Places.Select(PlaceLine)]);
-        if (!_model.PlacesKnown) list.Children.Insert(0, Kit.Text("今の一覧を読めませんでした。右下のアイコンで確かめてください。", colour: Keys.Caution));
-        else if (_model.Places.Count == 0) list.Children.Add(Kit.Text("まだ守る場所がありません。右下のアイコンの「チュートリアル」から、いつでも足せます。"));
-        var places = Titled(Glyph.ShieldCheck, "守る場所", Kit.Scroll(list));
+        if (!_model.PlacesKnown) list.Children.Insert(0, Kit.Text(Words.T("今の一覧を読めませんでした。右下のアイコンで確かめてください。"), colour: Keys.Caution));
+        else if (_model.Places.Count == 0) list.Children.Add(Kit.Text(Words.T("まだ守る場所がありません。右下のアイコンの「チュートリアル」から、いつでも足せます。")));
+        var places = Titled(Glyph.ShieldCheck, Words.T("守る場所"), Kit.Scroll(list));
 
         var face = Kit.Picture(Art.TrayFace(_model.PlacesKnown ? _model.Tray : TrayIcon.Watching), 104);
         var tray = new DockPanel();
@@ -263,12 +264,12 @@ public sealed class GuideView
         face.Margin = new Thickness(0, 0, 26, 0);
         tray.Children.Add(face);
         tray.Children.Add(Kit.Column(8,
-            Kit.Text(_model.PlacesKnown ? "右下のこの顔が CC Canary です" : "右下の鳥の顔が CC Canary です", Metrics.TitleText, bold: true),
-            Kit.Text("隠れている時は、時計の横の ^ の中です。"),
-            _model.PlacesKnown && _model.Places.Count == 0 ? Kit.Text("守る場所を足して見張りが始まると、顔が変わります。") : null));
+            Kit.Text(_model.PlacesKnown ? Words.T("右下のこの顔が CC Canary です") : Words.T("右下の鳥の顔が CC Canary です"), Metrics.TitleText, bold: true),
+            Kit.Text(Words.T("隠れている時は、時計の横の ^ の中です。")),
+            _model.PlacesKnown && _model.Places.Count == 0 ? Kit.Text(Words.T("守る場所を足して見張りが始まると、顔が変わります。")) : null));
         var right = Kit.Column(Metrics.Gap,
             Kit.Card(tray),
-            Kit.Card(Kit.IconLine(Glyph.Warning, "囮を消した相手が分からない時は、\n動いている AI を全部フリーズしようとします。", iconColour: Keys.Caution)));
+            Kit.Card(Kit.IconLine(Glyph.Warning, Words.T("囮を消した相手が分からない時は、\n動いている AI を全部フリーズしようとします。"), iconColour: Keys.Caution)));
 
         var body = new Grid();
         body.ColumnDefinitions.Add(new ColumnDefinition());
@@ -277,8 +278,8 @@ public sealed class GuideView
         Grid.SetColumn(right, 2);
         body.Children.Add(places);
         body.Children.Add(right);
-        _shell.Body = WithMessage(body, "確かめています…");
-        _shell.Footer = Footer(Default(Button(Kit.PrimaryButton("閉じる"), () => CloseRequested?.Invoke())));
+        _shell.Body = WithMessage(body, Words.T("確かめています…"));
+        _shell.Footer = Footer(Default(Button(Kit.PrimaryButton(Words.T("閉じる")), () => CloseRequested?.Invoke())));
     }
 
     // ---- shared ---------------------------------------------------------------------------------------------
@@ -297,7 +298,7 @@ public sealed class GuideView
         DockPanel.SetDock(icon, Dock.Left);
         row.Children.Add(icon);
         // a drive root is named beside its path
-        var shown = StatusViewModel.IsDriveRoot(p.Path) ? StatusViewModel.PlaceName(p.Path) + "　" + p.Path : p.Path;
+        var shown = StatusViewModel.IsDriveRoot(p.Path) ? Words.T("{0}　{1}", StatusViewModel.PlaceName(p.Path), p.Path) : p.Path;
         row.Children.Add(Kit.Column(0, Path_(shown, Metrics.Text), Kit.Text(StatusViewModel.StateName(p.State), Metrics.SmallText, colour)));
         return row;
     }

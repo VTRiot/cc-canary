@@ -1,5 +1,6 @@
 using System.IO.Pipes;
 using System.Security.Principal;
+using CcCanary.Core.Language;
 
 namespace CcCanary.Core.Ipc;
 
@@ -8,7 +9,7 @@ namespace CcCanary.Core.Ipc;
 public static class PipeOwner
 {
     /// <summary>What the person is told when the request was not sent.</summary>
-    public const string UntrustedWords = "繋がった相手が本物の CC Canary ではないかもしれないため、何も送りませんでした。PC を再起動してから、もう一度開いてください。";
+    public static string UntrustedWords => Words.T("繋がった相手が本物の CC Canary ではないかもしれないため、何も送りませんでした。PC を再起動してから、もう一度開いてください。");
 
     /// <summary>True for the owners the service's pipes can have (LocalSystem's objects are owned by Administrators or by SYSTEM).</summary>
     public static bool IsService(SecurityIdentifier? owner) =>

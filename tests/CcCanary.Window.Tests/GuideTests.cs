@@ -37,6 +37,9 @@ internal sealed class Resident : IDisposable
 
     public GuideModel Model() => new(Status, r => AdminPipeClient.SendAsync(_pipe, r, TimeSpan.FromSeconds(60)));
 
+    // As the shipped exe sends: with the screen's language on every request.
+    public GuideModel ModelAsShipped() => new(Status, GuideModel.SendTo(_pipe));
+
     public void Dispose()
     {
         _server.DisposeAsync().AsTask().Wait(5000);

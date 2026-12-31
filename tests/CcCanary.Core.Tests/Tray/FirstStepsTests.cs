@@ -17,11 +17,11 @@ public class FirstStepsTests
         "t", T0, PasswordSet: passwordSet);
 
     [Theory]
-    [InlineData(false, 0, true, StatusViewModel.PasswordGuide, false)]
-    [InlineData(false, 1, true, StatusViewModel.PasswordGuide, false)]
-    [InlineData(true, 0, false, StatusViewModel.PlaceGuide, true)]
+    [InlineData(false, 0, true, "はじめに、パスワードを決めてください", false)]
+    [InlineData(false, 1, true, "はじめに、パスワードを決めてください", false)]
+    [InlineData(true, 0, false, "守るフォルダを足してください", true)]
     [InlineData(true, 1, false, null, false)]
-    [InlineData(null, 0, false, StatusViewModel.PlaceGuide, true)]   // an older service: nothing about the password
+    [InlineData(null, 0, false, "守るフォルダを足してください", true)]   // an older service: nothing about the password
     [InlineData(null, 1, false, null, false)]
     public void The_guide_asks_for_the_password_first_and_then_for_a_place(bool? set, int places, bool needed, string? guide, bool addProminent)
     {
@@ -68,9 +68,9 @@ public class FirstStepsTests
     }
 
     [Theory]
-    [InlineData(DetectionViewModel.TerminateButton, ConfirmMode.Terminate)]
-    [InlineData(DetectionViewModel.UnfreezeButton, ConfirmMode.Unfreeze)]
-    public void An_answer_button_opens_the_confirmation_exe_at_its_operation(string button, ConfirmMode mode)
+    [InlineData(DetectionAnswer.Terminate, ConfirmMode.Terminate)]
+    [InlineData(DetectionAnswer.Unfreeze, ConfirmMode.Unfreeze)]
+    public void An_answer_button_opens_the_confirmation_exe_at_its_operation(DetectionAnswer button, ConfirmMode mode)
     {
         var o = ConfirmFlow.Parse([DetectionViewModel.ArgumentsFor(button)!]);
         Assert.Null(o.Error);
@@ -80,7 +80,7 @@ public class FirstStepsTests
     [Fact]
     public void The_other_button_chooses_nothing_and_the_password_button_opens_at_the_password()
     {
-        Assert.Null(DetectionViewModel.ArgumentsFor(DetectionViewModel.ConfirmButton));
+        Assert.Null(DetectionViewModel.ArgumentsFor(DetectionAnswer.Other));
         var o = ConfirmFlow.Parse([ConfirmArgs.Password]);
         Assert.Null(o.Error);
         Assert.Equal(ConfirmMode.SetPassword, o.Mode);

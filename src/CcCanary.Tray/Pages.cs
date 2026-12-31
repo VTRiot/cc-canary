@@ -1,4 +1,5 @@
 using System.Windows;
+using CcCanary.Core.Language;
 using CcCanary.Ui;
 
 namespace CcCanary.Tray;
@@ -10,11 +11,11 @@ public enum NavPage { Home, AddPlace, Detail, Detection, History }
 /// <summary>The left column, made in this one place.</summary>
 public static class PageNav
 {
-    public const string Home = "見張りの状態";
-    public const string AddPlace = "守る場所を足す";
-    public const string Detail = "詳細設定";
-    public const string Detection = "検知アラート";
-    public const string History = "履歴";
+    public static string Home => Words.T("見張りの状態");
+    public static string AddPlace => Words.T("守る場所を足す");
+    public static string Detail => Words.T("詳細設定");
+    public static string Detection => Words.T("検知アラート");
+    public static string History => Words.T("履歴");
 
     /// <summary>"検知アラート" is there only while there is a detection (and on its own screen).</summary>
     public static NavItem[] Items(NavPage current, bool detection, Action<NavPage> go)
@@ -37,6 +38,7 @@ public static class PageNav
 public class PageView
 {
     private bool _detection;
+    private UiLanguage _drawn;   // the language the left column was drawn in
 
     /// <summary>Another screen was chosen (left column, or a button that leads there).</summary>
     public Action<NavPage>? PageRequested { get; set; }
@@ -71,7 +73,7 @@ public class PageView
         get => _detection;
         set
         {
-            if (_detection == value) return;
+            if (_detection == value && _drawn == Words.Current) return;
             _detection = value;
             DrawNavigation();
         }
@@ -80,7 +82,21 @@ public class PageView
     /// <summary>The person went to another screen.</summary>
     public virtual void OnLeft() { }
 
-    private void DrawNavigation() => Shell.SetNavigation(PageNav.Items(Page, _detection, page => PageRequested?.Invoke(page)));
+    /// <summary>The language was changed: what was worded only when it was made is worded again. The screen stays the same object, with what was chosen or typed.</summary>
+    public void Relabel()
+    {
+        Shell.Relabel();
+        OnRelabel();
+        DrawNavigation();
+    }
+
+    protected virtual void OnRelabel() { }
+
+    private void DrawNavigation()
+    {
+        _drawn = Words.Current;
+        Shell.SetNavigation(PageNav.Items(Page, _detection, page => PageRequested?.Invoke(page)));
+    }
 }
 
 /// <summary>The one window of the tray's screens.</summary>
@@ -147,6 +163,13 @@ public sealed class Pages(Func<NavPage, PageView> create, IPageScreen screen)
     public bool IsOpen(NavPage page) => _current?.Page == page && _window is { } w && screen.IsOpen(w);
     /// <summary>The person is at that screen now.</summary>
     public bool IsSeen(NavPage page) => IsOpen(page) && screen.IsSeen(_window!);
+
+    /// <summary>Every screen made so far, and the window's title, in the language of now. The window is not shown, moved or brought forward.</summary>
+    public void Relabel()
+    {
+        foreach (var view in _views.Values) view.Relabel();
+        if (_window is not null && _current is not null) _window.Title = _current.Title;
+    }
 
     public PageView Go(NavPage page)
     {

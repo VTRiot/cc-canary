@@ -6,7 +6,7 @@ using HorizontalAlignment = System.Windows.HorizontalAlignment;
 
 namespace CcCanary.Setup;
 
-/// <summary>The command line: the guide ("案内"), or one of the words of the confirmation exe.</summary>
+/// <summary>The command line: the guide (GuideWord), or one of the words of the confirmation exe.</summary>
 public sealed record StartOptions(bool Guide, ConfirmOptions? Confirm, string AdminPipe, string? StatusPipe, bool NeedsElevation)
 {
     public const string GuideWord = "案内";
@@ -50,11 +50,11 @@ public sealed record StartOptions(bool Guide, ConfirmOptions? Confirm, string Ad
 /// <summary>Started without administrator rights: nothing is done and the window says so (the same as exit code 4 of the confirmation exe).</summary>
 public static class NotElevatedView
 {
-    public const string Words = "昇格していないので、何もしませんでした。右下のアイコンのボタンから開き直してください（管理者の権限を求められます）。";
+    public static string Words => CcCanary.Core.Language.Words.T("昇格していないので、何もしませんでした。右下のアイコンのボタンから開き直してください（管理者の権限を求められます）。");
 
     public static void Fill(CanaryShell shell, Action close)
     {
-        Fill(shell, Glyph.Lock, "管理者の権限が要ります", Words, close);
+        Fill(shell, Glyph.Lock, CcCanary.Core.Language.Words.T("管理者の権限が要ります"), Words, close);
     }
 
     public static void Fill(CanaryShell shell, Glyph icon, string title, string words, Action close)
@@ -63,7 +63,7 @@ public static class NotElevatedView
         var card = Kit.Card(Kit.IconLine(Glyph.Warning, words, Metrics.TitleText, Keys.Caution, 48));
         card.VerticalAlignment = VerticalAlignment.Top;
         shell.Body = card;
-        var button = Kit.PrimaryButton("閉じる", click: close);
+        var button = Kit.PrimaryButton(CcCanary.Core.Language.Words.T("閉じる"), click: close);
         button.MinWidth = 300;
         button.HorizontalAlignment = HorizontalAlignment.Left;
         button.IsDefault = button.IsCancel = true;

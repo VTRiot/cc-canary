@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shell;
+using CcCanary.Core.Language;
 using Button = System.Windows.Controls.Button;
 using HorizontalAlignment = System.Windows.HorizontalAlignment;
 using Orientation = System.Windows.Controls.Orientation;
@@ -71,10 +72,11 @@ public sealed class CanaryShell : Border
         title.Children.Add(name);
         CaptionButtons =
         [
-            Caption(Glyph.Minimize, "最小化", () => MinimizeRequested?.Invoke()),
-            Caption(Glyph.Maximize, "最大化", () => MaximizeRequested?.Invoke()),
-            Caption(Glyph.Close, "閉じる", () => CloseRequested?.Invoke()),
+            Caption(Glyph.Minimize, () => MinimizeRequested?.Invoke()),
+            Caption(Glyph.Maximize, () => MaximizeRequested?.Invoke()),
+            Caption(Glyph.Close, () => CloseRequested?.Invoke()),
         ];
+        Relabel();
         var captions = Kit.Line(0, [.. CaptionButtons]);
         captions.HorizontalAlignment = HorizontalAlignment.Right;
         captions.VerticalAlignment = VerticalAlignment.Center;
@@ -202,11 +204,21 @@ public sealed class CanaryShell : Border
         return button;
     }
 
-    private static Button Caption(Glyph glyph, string name, Action click)
+    /// <summary>The names of the three buttons, in the language of now (also after it was changed).</summary>
+    public void Relabel()
     {
-        var button = new Button { Content = Kit.Icon(glyph, 24), Width = Metrics.CaptionButton, Height = 46, ToolTip = name };
+        string[] names = [Words.T("最小化"), Words.T("最大化"), Words.T("閉じる")];
+        for (int i = 0; i < names.Length; i++)
+        {
+            CaptionButtons[i].ToolTip = names[i];
+            System.Windows.Automation.AutomationProperties.SetName(CaptionButtons[i], names[i]);
+        }
+    }
+
+    private static Button Caption(Glyph glyph, Action click)
+    {
+        var button = new Button { Content = Kit.Icon(glyph, 24), Width = Metrics.CaptionButton, Height = 46 };
         button.SetResourceReference(StyleProperty, "Cc.Button.Flat");
-        System.Windows.Automation.AutomationProperties.SetName(button, name);
         // inside the window's title area, where clicks would otherwise move the window
         WindowChrome.SetIsHitTestVisibleInChrome(button, true);
         button.Click += (_, _) => click();

@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using CcCanary.Core.Ipc;
+using CcCanary.Core.Language;
 using CcCanary.Core.Tray;
 using CcCanary.Ui;
 
@@ -10,12 +11,12 @@ namespace CcCanary.Tray;
 // The history is read when the screen is opened and on "読み直す", never by the 3 second update (which only brings the places for the notice).
 public sealed class HistoryWindow : PageView
 {
-    public const string ReloadButton = "読み直す";
-    public const string FailedLine = "読み直せませんでした（前の内容です）";
-    public const string NewerDaysButton = "新しい 14 日";
-    public const string OlderDaysButton = "前の 14 日";
-    public const string NewerRowsButton = "新しい 50 件";
-    public const string OlderRowsButton = "古い 50 件";
+    public static string ReloadButton => Words.T("読み直す");
+    public static string FailedLine => Words.T("読み直せませんでした（前の内容です）");
+    public static string NewerDaysButton => Words.T("新しい 14 日");
+    public static string OlderDaysButton => Words.T("前の 14 日");
+    public static string NewerRowsButton => Words.T("新しい 50 件");
+    public static string OlderRowsButton => Words.T("古い 50 件");
 
     private readonly TimeZoneInfo _zone;
     private readonly Func<Task<StatusReadResult>> _askStatus;
@@ -40,6 +41,8 @@ public sealed class HistoryWindow : PageView
         Shell.Body = _scroll;
         Draw();
     }
+
+    protected override void OnRelabel() => Draw();   // what it draws is keyed by the language too
 
     /// <summary>The body as it scrolls (the tests draw the lower part with it).</summary>
     public ScrollViewer Scroller => _scroll;
@@ -100,11 +103,11 @@ public sealed class HistoryWindow : PageView
     {
         var vm = HistoryViewModel.From(_state, _places, _zone, _dayPage, _unreachable);
         bool reading = _state.Outcome == HistoryOutcomeKind.Reading;
-        string key = System.Text.Json.JsonSerializer.Serialize(new { vm, reading, _dayPage, _rowPage });
+        string key = System.Text.Json.JsonSerializer.Serialize(new { vm, reading, _dayPage, _rowPage, Words.Current });
         if (key == _shown) return;
         _shown = key;
 
-        var title = Kit.Line(18, Kit.Icon(Glyph.History, 56, Keys.Accent), Kit.Text("履歴", 46, bold: true));
+        var title = Kit.Line(18, Kit.Icon(Glyph.History, 56, Keys.Accent), Kit.Text(Words.T("履歴"), 46, bold: true));
         var head = new DockPanel();
         var bird = Kit.Canary(CanaryPose.Stand, 92);
         DockPanel.SetDock(bird, Dock.Right);
@@ -129,7 +132,7 @@ public sealed class HistoryWindow : PageView
 
         // the bottom row is built again only when it changes itself: a notice that comes or goes must not replace the button under the pointer
         bool saysFailed = vm.HasData && vm.Status != null;
-        string footer = reading + "|" + vm.ReadAt + "|" + saysFailed;
+        string footer = Words.Current + "|" + reading + "|" + vm.ReadAt + "|" + saysFailed;
         if (footer == _footerShown) return;
         _footerShown = footer;
         var reload = Kit.SecondaryButton(ReloadButton, Glyph.Refresh, () => _ = ReadAsync());
@@ -154,7 +157,7 @@ public sealed class HistoryWindow : PageView
             Small(NewerDaysButton, _dayPage > 0, () => _dayPage--));
         DockPanel.SetDock(move, Dock.Right);
         top.Children.Add(move);
-        top.Children.Add(Kit.Line(16, Kit.Text("日ごと", Metrics.TitleText, bold: true), Kit.Text(vm.Range ?? "", Metrics.SmallText, Keys.Muted)));
+        top.Children.Add(Kit.Line(16, Kit.Text(Words.T("日ごと"), Metrics.TitleText, bold: true), Kit.Text(vm.Range ?? "", Metrics.SmallText, Keys.Muted)));
         return Kit.Card(Kit.Column(8,
             top,
             vm.WatchedProblem is null ? null : Kit.IconLine(Glyph.Warning, vm.WatchedProblem, Metrics.SmallText, Keys.Caution, 30),
@@ -164,11 +167,11 @@ public sealed class HistoryWindow : PageView
 
     private Border ListCard(HistoryViewModel vm)
     {
-        var inside = Kit.Column(8, Kit.Text("過去の検知", Metrics.TitleText, bold: true));
+        var inside = Kit.Column(8, Kit.Text(Words.T("過去の検知"), Metrics.TitleText, bold: true));
         if (vm.Empty != null) inside.Children.Add(Kit.Text(vm.Empty, Metrics.Text));
         else
         {
-            inside.Children.Add(Line(["日時", "場所", "見立て", "どう終わったか"], null, head: true));
+            inside.Children.Add(Line([Words.T("日時"), Words.T("場所"), Words.T("見立て"), Words.T("どう終わったか")], null, head: true));
             foreach (var row in vm.Rows.Skip(_rowPage * HistoryViewModel.RowsShown).Take(HistoryViewModel.RowsShown))
                 inside.Children.Add(Line([row.When, row.Place, row.Verdict, row.End], row.Resumed, head: false));
         }

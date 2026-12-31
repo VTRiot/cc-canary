@@ -643,9 +643,9 @@ public class WindowTests
     private static PlaceStatus[] Listed(string path, PlaceState state) => [Place(path, state, state == PlaceState.P2Watching ? 256 : 0)];
 
     [Theory]
-    [InlineData(PlaceState.P2Watching, AddPlaceWindow.Started)]
-    [InlineData(PlaceState.P3PartialGap, AddPlaceWindow.StartedWithGaps)]
-    [InlineData(PlaceState.P4CannotPlace, AddPlaceWindow.NotPlaced)]
+    [InlineData(PlaceState.P2Watching, "見張りを始めました")]
+    [InlineData(PlaceState.P3PartialGap, "見張りを始めました（一部欠けています）")]
+    [InlineData(PlaceState.P4CannotPlace, "囮を置けていません")]
     public void Once_the_service_lists_the_folder_the_result_is_said_with_a_way_home(PlaceState state, string headline)
     {
         OnSta(() =>

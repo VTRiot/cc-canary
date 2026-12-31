@@ -1,3 +1,4 @@
+using CcCanary.Core.Language;
 using CcCanary.Core.State;
 
 namespace CcCanary.Core.Tray;
@@ -7,14 +8,14 @@ public static class TrayWording
 {
     public static string For(ServiceCondition c) => c switch
     {
-        ServiceCondition.Watching => "見張り中",
-        ServiceCondition.Partial => "一部見張れていない",
-        ServiceCondition.Alert => "警戒中",
-        ServiceCondition.Confirming => "確認中",
-        ServiceCondition.Allowing => "許し中",
-        ServiceCondition.Cleaning => "片付け中",
-        ServiceCondition.Paused => "停止中",
-        ServiceCondition.Disconnected => "止まっている",
+        ServiceCondition.Watching => Words.T("見張り中"),
+        ServiceCondition.Partial => Words.T("一部見張れていない"),
+        ServiceCondition.Alert => Words.T("警戒中"),
+        ServiceCondition.Confirming => Words.T("確認中"),
+        ServiceCondition.Allowing => Words.T("許し中"),
+        ServiceCondition.Cleaning => Words.T("片付け中"),
+        ServiceCondition.Paused => Words.T("停止中"),
+        ServiceCondition.Disconnected => Words.T("止まっている"),
         _ => throw new ArgumentOutOfRangeException(nameof(c)),
     };
 

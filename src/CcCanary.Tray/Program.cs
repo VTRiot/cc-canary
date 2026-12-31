@@ -1,8 +1,10 @@
+using System.Globalization;
 using System.Windows;
 using System.Windows.Threading;
 using CcCanary.Core.Confirm;
 using CcCanary.Core.Elevation;
 using CcCanary.Core.Ipc;
+using CcCanary.Core.Language;
 using CcCanary.Core.State;
 using CcCanary.Core.Tray;
 using CcCanary.Ui;
@@ -17,6 +19,9 @@ public static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        var (language, rest) = LanguageChoice.TakeArgument(args);   // first: the words that follow are read as before
+        Words.Set(LanguageChoice.Decide(language, LanguageChoice.ReadFile(LanguageChoice.DefaultFilePath()), CultureInfo.CurrentUICulture));
+        args = rest;
         var pipe = IpcProtocol.DefaultPipeName;
         for (var i = 0; i < args.Length - 1; i++)
             if (args[i] == "--pipe-name") pipe = args[i + 1];
@@ -33,7 +38,7 @@ public static class Program
         using var only = SingleInstance.TryStart(SingleInstance.NameFor(pipe), out var asked);
         if (only == null)
         {
-            if (!asked && (showStatus || showDetail)) System.Windows.MessageBox.Show("CC Canary のアイコンは、もう右下に出ています（隠れている時は ^ の中）。そのメニューの「メインウィンドウ」から開いてください。", "CC Canary");
+            if (!asked && (showStatus || showDetail)) System.Windows.MessageBox.Show(Words.T("CC Canary のアイコンは、もう右下に出ています（隠れている時は ^ の中）。そのメニューの「メインウィンドウ」から開いてください。"), "CC Canary");
             return 0;
         }
         using var tray = new TrayController(app, pipe);
@@ -69,16 +74,30 @@ public sealed class TrayController : IDisposable
     private readonly Func<Action, Action, IDetectionCard> _makeCard;
     private IDetectionCard? _card;
     private DetectionCardContent? _cardContent;
+    private UiLanguage _cardLanguage;   // the language the card was made in: its button and title are set then
+    // The words of the card in both languages, made together: kept words (no answer, "片付け中") can then follow a change of language.
+    private DetectionCardContent? _cardContentOther;
+    private UiLanguage _contentLanguage;
+    private readonly string? _languageFile;   // null: the choice is neither read nor written (a test without one)
+    private readonly Action<UiLanguage> _setLanguage;
+    private readonly CultureInfo _windowsUi;
+    private UiLanguage? _languageChoice;   // what the person chose; null: as Windows
+    private bool _languageNotSaved;
     private bool _over;
     private bool _resultOwed;   // what was told so far (by a card or in the window) was only "being judged": the result is still to be told
     private bool _asking;
     private string? _menuKey;
 
-    public TrayController(System.Windows.Application app, string pipe) : this(app, pipe, new WpfPageScreen(), (open, close) => new DetectionCardWindow(open, close), new NoticeAgreement(NoticeAgreement.DefaultPath)) { }
+    public TrayController(System.Windows.Application app, string pipe) : this(app, pipe, new WpfPageScreen(), (open, close) => new DetectionCardWindow(open, close), new NoticeAgreement(NoticeAgreement.DefaultPath), LanguageChoice.DefaultFilePath()) { }
 
     // A test puts its own screen and its own card (nothing is shown). makeCard takes what "開く" and "×" do.
-    internal TrayController(System.Windows.Application app, string pipe, IPageScreen screen, Func<Action, Action, IDetectionCard> makeCard, NoticeAgreement? agreement = null)
+    internal TrayController(System.Windows.Application app, string pipe, IPageScreen screen, Func<Action, Action, IDetectionCard> makeCard, NoticeAgreement? agreement = null,
+        string? languageFile = null, Action<UiLanguage>? setLanguage = null, CultureInfo? windowsUi = null)
     {
+        _languageFile = languageFile;
+        _setLanguage = setLanguage ?? Words.Set;
+        _windowsUi = windowsUi ?? CultureInfo.CurrentUICulture;
+        if (languageFile is not null) _languageChoice = LanguageChoice.Parse(LanguageChoice.ReadFile(languageFile));
         _app = app;
         _agreement = agreement ?? new NoticeAgreement(null);
         _pipe = pipe;
@@ -145,7 +164,7 @@ public sealed class TrayController : IDisposable
         foreach (var page in _pages.All) Refresh(page);
 
         // an open menu was built from the last answer: it goes away when the state changes
-        var menuKey = cond + StatusViewModel.FromResult(r, TimeZoneInfo.Local, _elevation).Headline + HasDetection;
+        var menuKey = Words.Current.ToString() + cond + StatusViewModel.FromResult(r, TimeZoneInfo.Local, _elevation).Headline + HasDetection;
         if (_menuKey != menuKey) _menu?.CloseOnce();
         _menuKey = menuKey;
 
@@ -174,12 +193,26 @@ public sealed class TrayController : IDisposable
         try
         {
             // no answer: the words stay, and it is said that they are old. "片付け中" says nothing about the detection: the words stay.
-            var content = r is not { IsOk: true } ? _cardContent! with { StaleLine = DetectionMemory.WaitingWords }
-                : r.Response!.Condition == ServiceCondition.Cleaning && _cardContent is not null ? _cardContent
-                : DetectionCardContent.From(r.Response!, CurrentDetection());
+            if (_cardContent is not null && _contentLanguage != Words.Current) (_cardContent, _cardContentOther) = (_cardContentOther, _cardContent);
+            _contentLanguage = Words.Current;
+            var other = Words.Current == UiLanguage.Japanese ? UiLanguage.English : UiLanguage.Japanese;
+            DetectionCardContent content;
+            if (r is not { IsOk: true })
+            {
+                content = _cardContent! with { StaleLine = DetectionMemory.WaitingWords };
+                using (Words.Use(other)) _cardContentOther = _cardContentOther! with { StaleLine = DetectionMemory.WaitingWords };
+            }
+            else if (r.Response!.Condition == ServiceCondition.Cleaning && _cardContent is not null) content = _cardContent;
+            else
+            {
+                content = DetectionCardContent.From(r.Response!, CurrentDetection());
+                using (Words.Use(other)) _cardContentOther = DetectionCardContent.From(r.Response!, CurrentDetection());
+            }
             _cardContent = content;
+            if (_card is not null && _cardLanguage != Words.Current) { var old = _card; _card = null; old.Close(); }
             if (_card is not null) { _card.Update(content); return; }
             _resultOwed = false;
+            _cardLanguage = Words.Current;
             _card = _makeCard(OpenFromCard, CloseCard);
             _card.Update(content);
             _card.Show();
@@ -225,6 +258,7 @@ public sealed class TrayController : IDisposable
                 detail.PasswordRequested = ChangePassword;
                 detail.TutorialRequested = () => Launch(ConfirmLauncher.GuideArgument);
                 detail.NoticeFixRequested = OpenUacSettings;
+                detail.LanguageChosen = ChooseLanguage;
                 made = detail;
                 break;
             case NavPage.Detection:
@@ -263,7 +297,10 @@ public sealed class TrayController : IDisposable
         {
             case StatusWindow status: status.Update(StatusViewModel.FromResult(_last, TimeZoneInfo.Local, _agreement.Agreed ? null : _elevation)); break;
             case DetectionWindow detection: detection.Update(CurrentDetection()); break;
-            case DetailSettingsWindow detail: detail.Update(CurrentDetail(), _last is { IsOk: true }, ElevationWording.Headline(_elevation?.Verdict)); break;
+            case DetailSettingsWindow detail:
+                detail.Update(CurrentDetail(), _last is { IsOk: true }, ElevationWording.Headline(_elevation?.Verdict));
+                detail.ShowLanguage(_languageChoice, _languageNotSaved);
+                break;
             case AddPlaceWindow place: place.Update(_last is { IsOk: true } ? _last.Response!.Places : null); break;
             // before the first answer nothing is known; after it, no answer means "not reached" (what was heard before stays)
             case HistoryWindow history: if (_last is not null) history.Update(_last.IsOk ? _last.Response!.Places : null); break;
@@ -295,6 +332,32 @@ public sealed class TrayController : IDisposable
     // While no password is set the guide sets it (as for "場所を足す").
     private void ChangePassword() => Launch(_last is { IsOk: true } && _last.Response!.PasswordSet == false ? ConfirmLauncher.GuideArgument : ConfirmArgs.Password);
 
+    // "言語" on the settings screen: kept in language.txt ("as Windows" takes the file away) and in force at once. A file that cannot
+    // be written does not stop the change: the screen says that it holds only until CC Canary is opened again.
+    private void ChooseLanguage(UiLanguage? choice)
+    {
+        var before = Words.Current;
+        _languageChoice = choice;
+        _languageNotSaved = _languageFile is not null && !LanguageChoice.Save(_languageFile, choice);
+        _setLanguage(choice ?? LanguageChoice.Decide(null, null, _windowsUi));
+        if (Words.Current != before) Relabel();
+        else foreach (var page in _pages.All) Refresh(page);
+    }
+
+    // Words again what is up now. Not through Apply: the same answer must not be taken in twice.
+    private void Relabel()
+    {
+        _menu?.CloseOnce();
+        _pages.Relabel();
+        foreach (var page in _pages.All) Refresh(page);
+        _icon.Text = TrayLook.From(_last).Tooltip;
+        if (_card is not null) PutCard(_last);
+    }
+
+    /// <summary>The screens, and the text on the icon (for the tests).</summary>
+    internal Pages Screens => _pages;
+    internal string IconText => _icon.Text;
+
     private void AgreeToNotice()
     {
         _agreement.Agree();
@@ -311,7 +374,7 @@ public sealed class TrayController : IDisposable
         }
         catch (Exception e) when (e is System.ComponentModel.Win32Exception or System.IO.FileNotFoundException)
         {
-            System.Windows.MessageBox.Show("開けませんでした（" + e.Message + "）", "CC Canary");
+            System.Windows.MessageBox.Show(Words.T("開けませんでした（{0}）", e.Message), "CC Canary");
         }
     }
 

@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Shapes;
+using CcCanary.Core.Language;
 using CcCanary.Core.Tray;
 using CcCanary.Ui;
 using Button = System.Windows.Controls.Button;
@@ -29,8 +30,8 @@ public sealed class DetectionCardView : Grid
 {
     public const double CardWidth = 380;
     public const double CardHeight = 160;
-    public const string OpenWords = "開く";
-    public const string CloseName = "閉じる";
+    public static string OpenWords => Words.T("開く");
+    public static string CloseName => Words.T("閉じる");
     private const double Radius = 12;
     private const double Stripe = 7;
     private const double TopStripe = 4;
@@ -151,7 +152,7 @@ internal sealed class DetectionCardWindow : Window, IDetectionCard
         ResizeMode = ResizeMode.NoResize;
         SizeToContent = SizeToContent.WidthAndHeight;
         WindowStartupLocation = WindowStartupLocation.Manual;
-        Title = "CC Canary　検知の知らせ";
+        Title = Words.T("CC Canary　検知の知らせ");
         Content = _view = new DetectionCardView(open, close);
         SourceInitialized += (_, _) => KeepAway();
         // the words can grow: the lower edge stays where it is

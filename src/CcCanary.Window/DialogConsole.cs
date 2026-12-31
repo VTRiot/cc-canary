@@ -1,4 +1,5 @@
 using CcCanary.Core.Confirm;
+using CcCanary.Core.Language;
 
 namespace CcCanary.Setup;
 
@@ -12,7 +13,7 @@ public sealed class Ask(AskKind kind, string text, string? action = null)
 
     public AskKind Kind { get; } = kind;
     public string Text { get; } = text;
-    /// <summary>1.5.1: what the button that sends this password does (null: "次へ").</summary>
+    /// <summary>1.5.1: what the button that sends this password does (null: the next button).</summary>
     public string? Action { get; } = action;
     public Task<string?> Reply => _reply.Task;
     public void Answer(string? value) => _reply.TrySetResult(value);
@@ -40,23 +41,19 @@ public sealed class DialogConsole(Action<string> say, Action<Ask> ask) : IConfir
 
     public void WriteLine(string text) => say(text);
 
-    // The flow reads answers through ReadFreshLine and ReadSecret only. A plain read is a question this window does not know: no answer.
+    // The flow reads answers through ReadFreshLine(FreshQuestion) and ReadSecret only. A plain read is a question this window does not know: no answer.
     public string? ReadLine(string prompt) => null;
 
     public string? ReadSecret(string prompt) => Wait(AskKind.Secret, prompt.TrimEnd(' ', ':'));
     public string? ReadSecret(string prompt, string action) => Wait(AskKind.Secret, prompt.TrimEnd(' ', ':'), action);
 
-    public string? ReadFreshLine(string prompt)
+    // The kind is said by the flow; the words are not looked into (they change with the language). The keys of the black window are the buttons here.
+    public string? ReadFreshLine(FreshQuestion question) => question.Kind switch
     {
-        if (prompt is ConfirmFlow.GoOnQuestion or ConfirmFlow.TerminateChangedQuestion or ConfirmFlow.UnfreezeChangedQuestion || prompt.Contains("承知して進めますか", StringComparison.Ordinal))
-        {
-            // the keys of the black window are the buttons here
-            int keys = prompt.LastIndexOf("（y・", StringComparison.Ordinal);
-            return Wait(AskKind.YesNo, keys > 0 ? prompt[..keys] : prompt);
-        }
-        if (prompt.StartsWith("番号", StringComparison.Ordinal)) return Wait(AskKind.Menu, "どれを行いますか");
-        return null;
-    }
+        FreshKind.Menu => Wait(AskKind.Menu, Words.T("どれを行いますか")),
+        FreshKind.YesNo => Wait(AskKind.YesNo, question.Text),
+        _ => null,
+    };
 
     private string? Wait(AskKind kind, string text, string? action = null)
     {

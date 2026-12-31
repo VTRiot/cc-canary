@@ -1,4 +1,6 @@
+using CcCanary.Core.Confirm;
 using CcCanary.Core.Ipc;
+using CcCanary.Core.Language;
 using CcCanary.Core.Password;
 using CcCanary.Core.State;
 
@@ -13,10 +15,10 @@ public enum GuideStep { Welcome, Password, Places, Done }
 /// </summary>
 public sealed class GuideModel(Func<Task<StatusResponse?>> readStatus, Func<AdminRequest, Task<AdminCallResult>> send)
 {
-    public const string UnreachableWords = "CC Canary のサービスに繋がりません（止まっているか、このウィンドウに権限がありません）。PC を再起動してください。直らなければ、インストーラをもう一度実行してください。";
-    public const string AlreadySetWords = "パスワードは、もう決まっています。今のパスワードを入れてください。";
+    public static string UnreachableWords => Words.T("CC Canary のサービスに繋がりません（止まっているか、このウィンドウに権限がありません）。PC を再起動してください。直らなければ、インストーラをもう一度実行してください。");
+    public static string AlreadySetWords => Words.T("パスワードは、もう決まっています。今のパスワードを入れてください。");
 
-    public const string MaybeSetWords = "サービスの返事が届きませんでしたが、パスワードは決まりました。いま決めたパスワードを、もう一度入れてください。";
+    public static string MaybeSetWords => Words.T("サービスの返事が届きませんでしたが、パスワードは決まりました。いま決めたパスワードを、もう一度入れてください。");
 
     private string? _password;
 
@@ -35,8 +37,8 @@ public sealed class GuideModel(Func<Task<StatusResponse?>> readStatus, Func<Admi
 
     /// <summary>What is wrong with a new password and its second typing, or null when it can be sent.</summary>
     public static string? CheckNew(string first, string second) =>
-        first.Length < PasswordStore.MinLength ? "パスワードを入れてください"
-        : first != second ? "2 つが一致していません"
+        first.Length < PasswordStore.MinLength ? Words.T("パスワードを入れてください")
+        : first != second ? Words.T("2 つが一致していません")
         : null;
 
     public Task BeginAsync() => RunAsync(async () =>
@@ -66,7 +68,7 @@ public sealed class GuideModel(Func<Task<StatusResponse?>> readStatus, Func<Admi
 
     public Task EnterPasswordAsync(string password) => RunAsync(async () =>
     {
-        if (password.Length == 0) { Fail("パスワードを入れてください"); return; }
+        if (password.Length == 0) { Fail(Words.T("パスワードを入れてください")); return; }
         // An acknowledgement with no detection number changes nothing: the service checks the password first and then refuses the shape (ConfirmFlow reads the list the same way).
         if (await CallAsync(new AdminRequest(AdminProtocol.AcknowledgeKind, password)) is not { } res) return;
         switch (res.Result)
@@ -93,12 +95,12 @@ public sealed class GuideModel(Func<Task<StatusResponse?>> readStatus, Func<Admi
             Fail(res.Message);
             return;
         }
-        if (res.Result == AdminResult.Done) Message = folder + "：" + res.Message;
-        else Fail(folder + "：" + res.Message);   // the service's reason, as it is
+        if (res.Result == AdminResult.Done) Message = Words.T("{0}：{1}", folder, res.Message);
+        else Fail(Words.T("{0}：{1}", folder, res.Message));   // the service's reason, as it is
         await RefreshAsync();
     });
 
-    /// <summary>"次へ" or "あとで足す" from the places.</summary>
+    /// <summary>Next, or "add later", from the places.</summary>
     public Task FinishAsync() => RunAsync(async () =>
     {
         await RefreshAsync();
@@ -142,6 +144,10 @@ public sealed class GuideModel(Func<Task<StatusResponse?>> readStatus, Func<Admi
         }
     }
 
+    /// <summary>How the guide's requests reach the service: the answer is wanted in this screen's language.</summary>
+    public static Func<AdminRequest, Task<AdminCallResult>> SendTo(string adminPipe) =>
+        request => AdminPipeClient.SendAsync(adminPipe, request with { Lang = Words.Code(Words.Current) }, ConfirmFlow.Timeout);
+
     private async Task<AdminResponse?> CallAsync(AdminRequest request)
     {
         var call = await send(request);
@@ -150,8 +156,8 @@ public sealed class GuideModel(Func<Task<StatusResponse?>> readStatus, Func<Admi
         {
             AdminCallKind.NotConnected => UnreachableWords,
             AdminCallKind.Untrusted => PipeOwner.UntrustedWords,
-            AdminCallKind.Timeout => "サービスが時間内に答えませんでした。少し待ってから、もう一度確かめてください。",
-            _ => "サービスの答えが読めませんでした。PC を再起動してから、もう一度開いてください。",
+            AdminCallKind.Timeout => Words.T("サービスが時間内に答えませんでした。少し待ってから、もう一度確かめてください。"),
+            _ => Words.T("サービスの答えが読めませんでした。PC を再起動してから、もう一度開いてください。"),
         });
         return null;
     }
@@ -171,7 +177,7 @@ public sealed class GuideModel(Func<Task<StatusResponse?>> readStatus, Func<Admi
         Failed = false;
         Changed?.Invoke();
         try { await work(); }
-        catch (Exception e) when (e is not OutOfMemoryException) { Fail("うまくいきませんでした（" + e.GetType().Name + "）。もう一度開いてください。"); }
+        catch (Exception e) when (e is not OutOfMemoryException) { Fail(Words.T("うまくいきませんでした（{0}）。もう一度開いてください。", e.GetType().Name)); }
         finally
         {
             Busy = false;

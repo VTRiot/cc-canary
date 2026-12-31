@@ -28,9 +28,14 @@ public class ElevationConfirmTests
         return c.Log;
     }
 
+    public static TheoryData<ElevationVerdict, string, string> Notices => new()
+    {
+        { ElevationVerdict.NoPrompt, ElevationWording.NoPromptHeadline, ElevationWording.HowToFix },
+        { ElevationVerdict.Unknown, ElevationWording.UnknownHeadline, ElevationWording.HowToFix },
+    };
+
     [Theory]
-    [InlineData(ElevationVerdict.NoPrompt, ElevationWording.NoPromptHeadline, ElevationWording.HowToFix)]
-    [InlineData(ElevationVerdict.Unknown, ElevationWording.UnknownHeadline, ElevationWording.HowToFix)]
+    [MemberData(nameof(Notices))]
     public async Task The_password_flow_starts_with_the_notice(ElevationVerdict v, string head, string detail)
     {
         var log = await Run(["パスワード"], () => v);

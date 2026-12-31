@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using CcCanary.Core.Language;
 using CcCanary.Core.State;
 using CcCanary.Core.Tray;
 using CcCanary.Ui;
@@ -11,9 +12,9 @@ namespace CcCanary.Tray;
 // Left out, because the service does not tell: the time of the detection, the counts graph, the guess about what kind of program it was, "詳細" (scene 09).
 public sealed class DetectionWindow : PageView
 {
-    public const string HeadlineAllFrozen = "検知・フリーズ";
-    public const string HeadlineUnknown = DetectionViewModel.UnknownCulprit;
-    public const string HeadlineOpenerUnknown = DetectionViewModel.UnknownOpener;
+    public static string HeadlineAllFrozen => Words.T("検知・フリーズ");
+    public static string HeadlineUnknown => DetectionViewModel.UnknownCulprit;
+    public static string HeadlineOpenerUnknown => DetectionViewModel.UnknownOpener;
 
     private string _shownBody = "";
     private string _shownButtons = "";
@@ -22,12 +23,15 @@ public sealed class DetectionWindow : PageView
     /// <summary>Starts CcCanary.Window.exe with these arguments (a test puts its own here); returns why it could not, or null.</summary>
     public Func<string?, string?> Launch { get; set; } = ConfirmLauncher.Start;
 
-    public DetectionWindow() : base(NavPage.Detection, CanaryTone.Alert) => Title = "CC Canary　" + PageNav.Detection;
+    public DetectionWindow() : base(NavPage.Detection, CanaryTone.Alert) => OnRelabel();
+
+    // The body and the buttons are made again by the next Update (their keys hold the language and the words).
+    protected override void OnRelabel() => Title = Words.T("CC Canary　{0}", PageNav.Detection);
 
     public void Update(DetectionViewModel vm)
     {
-        ShowAnswers(vm.Buttons);
-        string key = System.Text.Json.JsonSerializer.Serialize(vm);
+        ShowAnswers(vm.Answers);
+        string key = Words.Current + System.Text.Json.JsonSerializer.Serialize(vm);
         if (key == _shownBody) return;
         _shownBody = key;
         double at = _scroll?.VerticalOffset ?? 0;
@@ -47,7 +51,7 @@ public sealed class DetectionWindow : PageView
                 ? Kit.Headline(Glyph.Warning, UnknownHeadline(vm), Keys.Caution)
                 : investigating
                     ? Kit.Headline(Glyph.Octagon, vm.StopLine)
-                    : Kit.Headline(Glyph.Octagon, HeadlineAllFrozen, facts: (Glyph.Gear, "プロセス：フリーズ（" + vm.FrozenCount + " 件）"));
+                    : Kit.Headline(Glyph.Octagon, HeadlineAllFrozen, facts: (Glyph.Gear, Words.T("プロセス：フリーズ（{0} 件）", vm.FrozenCount)));
             Shell.Corner = frozen ? null : Kit.Canary(vm.Scene == DetectionScene.Over ? CanaryPose.Stand : investigating ? CanaryPose.Lantern : CanaryPose.Halt);
             _scroll = Kit.Scroll(Kit.Column(Metrics.Gap,
                 Stale(vm),
@@ -79,8 +83,15 @@ public sealed class DetectionWindow : PageView
 
     private const double PictureWidth = 560;
 
-    private static string UnknownHeadline(DetectionViewModel vm) =>
-        vm.AttributionLine?.StartsWith(HeadlineOpenerUnknown + "。", StringComparison.Ordinal) == true ? HeadlineOpenerUnknown : HeadlineUnknown;
+    private static string UnknownHeadline(DetectionViewModel vm) => vm.UnknownOpened ? HeadlineOpenerUnknown : HeadlineUnknown;
+
+    // The attribution line without its first sentence when that sentence is the headline already (the whole line otherwise, e.g. made in another language).
+    private static string? AfterHeadline(DetectionViewModel vm)
+    {
+        if (!vm.CulpritUnknown || vm.AttributionLine is not { } line) return vm.AttributionLine;
+        var said = UnknownHeadline(vm) + Words.T("。");
+        return line.StartsWith(said, StringComparison.Ordinal) ? line[said.Length..] : line;
+    }
 
     // Scene 07: the canary says the one most important sentence; the rest and each one that cannot be stopped stand beside it.
     private void ShowSpeaking(DetectionViewModel vm)
@@ -116,14 +127,13 @@ public sealed class DetectionWindow : PageView
             stop ? Line(Glyph.Document, vm.StopLine) : null,
             Line(Glyph.Swap, vm.ChangeLine),
             // "件数不明" alone only repeats the line above it.
-            Line(Glyph.Graph, vm.CountLine == CountWording.Choose(default).Text ? null : vm.CountLine),
+            Line(Glyph.Graph, vm.CountUnknown ? null : vm.CountLine),
             Line(Glyph.Signal, vm.MaxLine),
             // "分類を判定しています" would promise a guess that never comes.
-            Line(Glyph.Robot, vm.ClassificationLine == DetectionViewModel.ClassifyingLine ? null : vm.ClassificationLine),
+            Line(Glyph.Robot, vm.Classifying ? null : vm.ClassificationLine),
             Line(Glyph.ShieldCheck, vm.RecommendLine),
             // Scene 08 has the first sentence as its headline.
-            Line(Glyph.Warning, vm.CulpritUnknown && vm.AttributionLine?.StartsWith(UnknownHeadline(vm) + "。", StringComparison.Ordinal) == true
-                ? vm.AttributionLine[(UnknownHeadline(vm).Length + 1)..] : vm.AttributionLine),
+            Line(Glyph.Warning, AfterHeadline(vm)),
         };
         return lines.All(l => l is null) ? null : Kit.Card(Kit.Column(10, lines));
     }
@@ -143,7 +153,7 @@ public sealed class DetectionWindow : PageView
         if (all.Count == 0 && vm.OmittedLine is null) return null;
         return Kit.Card(Kit.Column(8,
         [
-            Kit.Text("相手のプロセス", Metrics.Text, bold: true),
+            Kit.Text(Words.T("相手のプロセス"), Metrics.Text, bold: true),
             vm.OmittedLine is null ? null : Kit.Text(vm.OmittedLine, Metrics.SmallText, bold: true),
             .. all.Select(o => (UIElement)Kit.IconLine(Glyph.Robot, o, Metrics.SmallText, iconSize: 30)),
         ]));
@@ -152,26 +162,29 @@ public sealed class DetectionWindow : PageView
     private static TextBlock Footnote(DetectionViewModel vm) => Kit.Text(vm.Footnote, Metrics.SmallText - 3, Keys.Muted);
 
     // Built again only when the set changes: this window is updated every few seconds, and a button replaced between press and release loses the click.
-    private void ShowAnswers(IReadOnlyList<string> buttons)
+    private void ShowAnswers(IReadOnlyList<DetectionAnswer> answers)
     {
-        var key = string.Join("\n", buttons);
+        // The words too: after a change of language the buttons are made again.
+        var key = string.Join("\n", answers.Select(a => a + " " + DetectionViewModel.ButtonText(a)));
         if (key == _shownButtons) return;
         _shownButtons = key;
-        Shell.Footer = buttons.Count == 0 ? null : UiKit.Wrap(buttons.Select(Answer));
+        Shell.Footer = answers.Count == 0 ? null : UiKit.Wrap(answers.Select(Answer));
     }
 
-    private System.Windows.Controls.Button Answer(string text)
+    private System.Windows.Controls.Button Answer(DetectionAnswer answer)
     {
-        var args = DetectionViewModel.ArgumentsFor(text);
+        // What the button does comes from its kind; the words are only shown.
+        var text = DetectionViewModel.ButtonText(answer);
+        var args = DetectionViewModel.ArgumentsFor(answer);
         void Press()
         {
             var problem = Launch(args);
             if (problem != null) Tell(problem);
         }
-        return text switch
+        return answer switch
         {
-            DetectionViewModel.TerminateButton => Kit.EndButton(text, Press),
-            DetectionViewModel.UnfreezeButton => Kit.LetGoButton(text, Press),
+            DetectionAnswer.Terminate => Kit.EndButton(text, Press),
+            DetectionAnswer.Unfreeze => Kit.LetGoButton(text, Press),
             _ => Kit.SecondaryButton(text, null, Press),
         };
     }

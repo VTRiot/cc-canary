@@ -26,7 +26,7 @@ public static class DayBars
     private static UIElement Column(HistoryDay day, int most, double extraRoom)
     {
         var upper = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom };
-        upper.Children.Add(Words(day.Main, day.Count > 0 ? Metrics.SmallText + 2 : Metrics.SmallText - 5, day.Count > 0 ? Keys.Text : Keys.Muted, day.Count > 0));
+        upper.Children.Add(Words(day.Main, day.MainKind, day.Count > 0 ? Metrics.SmallText + 2 : Metrics.SmallText - 5, day.Count > 0 ? Keys.Text : Keys.Muted, day.Count > 0));
         if (day.Count > 0)
         {
             var bar = new Border
@@ -45,11 +45,11 @@ public static class DayBars
         baseline.SetResourceReference(Border.BorderBrushProperty, Keys.FieldLine);
 
         var extra = new StackPanel { MinHeight = extraRoom, Margin = new Thickness(0, 0, 0, 6) };
-        foreach (var line in day.Extra) extra.Children.Add(Words(line, Metrics.SmallText - 6, Keys.Caution, false));
+        foreach (var (line, kind) in day.Extra.Zip(day.ExtraKinds)) extra.Children.Add(Words(line, kind, Metrics.SmallText - 6, Keys.Caution, false));
 
         var column = new StackPanel { Margin = new Thickness(3, 0, 3, 0) };
         column.Children.Add(baseline);
-        column.Children.Add(Words(day.Date, Metrics.SmallText - 3, Keys.Text, false));
+        column.Children.Add(Words(day.Date, DayWords.Other, Metrics.SmallText - 3, Keys.Text, false));
         column.Children.Add(extra);
         if (day.Watched is { } watched)
         {
@@ -63,15 +63,22 @@ public static class DayBars
             var track = new Border { Height = BandHeight, BorderThickness = new Thickness(1.5), Child = parts };
             track.SetResourceReference(Border.BorderBrushProperty, Keys.FieldLine);
             column.Children.Add(track);
-            column.Children.Add(Words(watched, Metrics.SmallText - 5, day.WatchedShare > 0 ? Keys.Text : Keys.Muted, false));
+            column.Children.Add(Words(watched, day.WatchedKind, Metrics.SmallText - 5, day.WatchedShare > 0 ? Keys.Text : Keys.Muted, false));
         }
         return column;
     }
 
-    private static TextBlock Words(string text, double size, string colour, bool bold)
+    private static TextBlock Words(string text, DayWords kind, double size, string colour, bool bold)
     {
         // a column is narrow: these break between words, not in the middle of one
-        var t = Kit.Text(text switch { "出していません" => "出して\nいません", "ほかにもあります" => "ほかにも\nあります", "見張りの記録なし" => "見張りの\n記録なし", "前の検知の続き" => "前の検知\nの続き", _ => text }, size, colour, bold);
+        var t = Kit.Text(kind switch
+        {
+            DayWords.NotShown => CcCanary.Core.Language.Words.T("出して\nいません"),
+            DayWords.More => CcCanary.Core.Language.Words.T("ほかにも\nあります"),
+            DayWords.NotWatched => CcCanary.Core.Language.Words.T("見張りの\n記録なし"),
+            DayWords.Carried => CcCanary.Core.Language.Words.T("前の検知\nの続き"),
+            _ => text,
+        }, size, colour, bold);
         t.TextAlignment = TextAlignment.Center;
         t.HorizontalAlignment = HorizontalAlignment.Center;
         return t;

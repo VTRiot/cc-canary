@@ -5,6 +5,8 @@
   <ItemGroup>
     <!-- The notice pictures put into the png and jpg decoys (made by tools/decoy-art/make_decoy_art.py). -->
     <EmbeddedResource Include="Decoys\art\notice.*" LogicalName="DecoyArt.%(Filename)%(Extension)" />
+    <!-- The English of the screens, keyed by the Japanese sentence (1.6.0; Language\README.md). -->
+    <EmbeddedResource Include="Language\en.json" LogicalName="Language.en.json" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="CcCanary.Core.Tests" />

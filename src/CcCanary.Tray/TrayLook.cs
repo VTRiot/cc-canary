@@ -1,4 +1,5 @@
 using CcCanary.Core.Ipc;
+using CcCanary.Core.Language;
 using CcCanary.Core.State;
 using CcCanary.Core.Tray;
 using CcCanary.Ui;
@@ -8,7 +9,7 @@ namespace CcCanary.Tray;
 /// <summary>Which of the four faces the notification area shows and what its tooltip says, decided from the service's answer.</summary>
 public sealed record TrayLook(TrayIcon Icon, string Tooltip)
 {
-    public const string NoPlaceTooltip = "CC Canary: まだ守る場所がありません";
+    public static string NoPlaceTooltip => Words.T("CC Canary: まだ守る場所がありません");
 
     // Any failure to read (not connected, late, bad reply) is shown as "止まっている" (S7).
     public static TrayLook From(StatusReadResult? r)

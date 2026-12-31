@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using CcCanary.Core.Language;
 
 namespace CcCanary.Core.Settings;
 
@@ -35,13 +36,13 @@ public sealed record AttributionSettings(int WindowBeforeMs, int WindowAfterMs, 
     /// <summary>Null when both values are acceptable, else the reason in words for the person.</summary>
     public static string? Problem(int? before, int? after, int? deadline)
     {
-        if (before is not int b || after is not int a || deadline is not int d) return "前の幅と後の幅と期限の全部を指定してください";
+        if (before is not int b || after is not int a || deadline is not int d) return Words.T("前の幅と後の幅と期限の全部を指定してください");
         var bad = new List<string>();
-        if (b < MinBeforeMs || b > MaxBeforeMs) bad.Add("前の幅は " + MinBeforeMs + "〜" + MaxBeforeMs + " ミリ秒（指定: " + b + "）");
-        if (a < MinAfterMs || a > MaxAfterMs) bad.Add("後の幅は " + MinAfterMs + "〜" + MaxAfterMs + " ミリ秒（指定: " + a + "）");
-        if (d < MinDeadlineMs || d > MaxDeadlineMs) bad.Add("期限は " + MinDeadlineMs + "〜" + MaxDeadlineMs + " ミリ秒（指定: " + d + "）");
-        if (bad.Count == 0 && d < a) return "期限は後の幅以上にしてください（後の幅 " + a + " ミリ秒、期限 " + d + " ミリ秒）";   // a deadline shorter than the after width gives up before the window has closed
-        return bad.Count == 0 ? null : string.Join("、", bad) + " の整数で指定してください";
+        if (b < MinBeforeMs || b > MaxBeforeMs) bad.Add(Words.T("前の幅は {0}〜{1} ミリ秒（指定: {2}）", MinBeforeMs, MaxBeforeMs, b));
+        if (a < MinAfterMs || a > MaxAfterMs) bad.Add(Words.T("後の幅は {0}〜{1} ミリ秒（指定: {2}）", MinAfterMs, MaxAfterMs, a));
+        if (d < MinDeadlineMs || d > MaxDeadlineMs) bad.Add(Words.T("期限は {0}〜{1} ミリ秒（指定: {2}）", MinDeadlineMs, MaxDeadlineMs, d));
+        if (bad.Count == 0 && d < a) return Words.T("期限は後の幅以上にしてください（後の幅 {0} ミリ秒、期限 {1} ミリ秒）", a, d);   // a deadline shorter than the after width gives up before the window has closed
+        return bad.Count == 0 ? null : Words.T("{0} の整数で指定してください", string.Join(Words.TC("範囲の列挙", "、"), bad));
     }
 
     public string? Problem() => Problem(WindowBeforeMs, WindowAfterMs, DeadlineMs);

@@ -8,8 +8,8 @@ public static class SetupRunning
 {
     // The same names as in tools/install/CcCanary.iss
     public static readonly string[] Names = ["CcCanarySetupMutex", "CcCanaryUninstallMutex"];
-    public const string Title = "インストーラが動いています";
-    public const string Words = "CC Canary を入れる画面か、外す画面が開いているので、何もしませんでした。そちらを終えてから、右下のアイコンから開き直してください。";
+    public static string Title => CcCanary.Core.Language.Words.T("インストーラが動いています");
+    public static string Words => CcCanary.Core.Language.Words.T("CC Canary を入れる画面か、外す画面が開いているので、何もしませんでした。そちらを終えてから、右下のアイコンから開き直してください。");
 
     public static bool IsNow(IEnumerable<string>? names = null) => (names ?? Names).Any(Exists);
 

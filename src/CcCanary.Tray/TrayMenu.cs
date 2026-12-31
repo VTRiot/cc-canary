@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using CcCanary.Core.Language;
 using System.Windows.Shapes;
 using CcCanary.Core.State;
 using CcCanary.Ui;
@@ -18,7 +19,7 @@ public sealed record TrayMenuItem(Glyph Icon, string Name, Action Click);
 /// <summary>The entries of the tray menu, top to bottom.</summary>
 public static class TrayMenuEntries
 {
-    public const string MainWindow = "メインウィンドウ";
+    public static string MainWindow => Words.T("メインウィンドウ");
 
     public static IReadOnlyList<TrayMenuItem> Make(
         bool detection, bool setupLeft, Action open, Action showDetection, Action history, Action guide, Action detail, Action quit) =>
@@ -30,7 +31,7 @@ public static class TrayMenuEntries
         // only until the password and the first place are set; afterwards it is on the settings screen (the password too)
         .. setupLeft ? [new TrayMenuItem(Glyph.Signal, StatusWindow.Tutorial, guide)] : Array.Empty<TrayMenuItem>(),
         new(Glyph.Gear, PageNav.Detail, detail),
-        new(Glyph.Close, "アイコンを消す（見張りは続く）", quit),
+        new(Glyph.Close, Words.T("アイコンを消す（見張りは続く）"), quit),
     ];
 }
 

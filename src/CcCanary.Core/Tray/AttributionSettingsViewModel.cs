@@ -1,6 +1,7 @@
 using System.Globalization;
 using CcCanary.Core.Confirm;
 using CcCanary.Core.Ipc;
+using CcCanary.Core.Language;
 using CcCanary.Core.Settings;
 
 namespace CcCanary.Core.Tray;
@@ -8,32 +9,32 @@ namespace CcCanary.Core.Tray;
 /// <summary>Every word of the "詳細設定" (detail settings) screen, in one place, so the screen only places them.</summary>
 public static class AttributionSettingsWording
 {
-    public const string WindowTitle = "詳細設定";
-    public const string PasswordHeading = "パスワード";
-    public const string PasswordWhat = "場所を外す時や、フリーズした相手への答えを決める時に聞くパスワードです。";
-    public const string TutorialWhat = "パスワードと守る場所を決める、最初の手順をもう一度開きます。";
-    public const string MoreButton = "その他の設定（パスワード・チュートリアル）";
-    public const string Heading = "照合の時間の幅と期限";
-    public const string What = "囮の錠が鳴った時に、その前後で囮を開いたプロセスを、消しに来た相手として数えます。その時間の幅です。";
-    public const string Effect = "後の幅を広げると、同時に来た相手を拾いやすくなりますが、読むだけの相手も「複数」に入りやすくなります。狭めると、その逆です。";
-    public const string WhenEffective = "変えた値は、次に囮が鳴った時から効きます。変える時は、パスワードの確認ウィンドウが開きます。";
-    public const string BeforeLabel = "前の幅（ミリ秒）";
-    public const string AfterLabel = "後の幅（ミリ秒）";
-    public const string DeadlineLabel = "期限（ミリ秒）";
-    public const string DeadlineWhat = "期限は、錠が鳴ってから、誰が消しに来たかを決めるまで待つ上限です。長くすると、機械が重い時でも相手が決まりやすくなりますが、フリーズはその分遅れます。";
-    public const string ChangeButton = "変える";
-    public const string ResetButton = "既定に戻す";
-    public const string Launched = "確認ウィンドウを開きました。パスワードを入れて終えると、この画面の「今の値」が数秒で変わります。";
-    public const string NoChange = "今の値と同じです。変える時は、値を書き換えてください";
-    public const string AlreadyDefault = "すでに既定の値です";
-    public const string CannotRead = "今の値を読めません";
+    public static string WindowTitle => Words.T("詳細設定");
+    public static string PasswordHeading => Words.T("パスワード");
+    public static string PasswordWhat => Words.T("場所を外す時や、フリーズした相手への答えを決める時に聞くパスワードです。");
+    public static string TutorialWhat => Words.T("パスワードと守る場所を決める、最初の手順をもう一度開きます。");
+    public static string MoreButton => Words.T("その他の設定（パスワード・チュートリアル）");
+    public static string Heading => Words.T("照合の時間の幅と期限");
+    public static string What => Words.T("囮の錠が鳴った時に、その前後で囮を開いたプロセスを、消しに来た相手として数えます。その時間の幅です。");
+    public static string Effect => Words.T("後の幅を広げると、同時に来た相手を拾いやすくなりますが、読むだけの相手も「複数」に入りやすくなります。狭めると、その逆です。");
+    public static string WhenEffective => Words.T("変えた値は、次に囮が鳴った時から効きます。変える時は、パスワードの確認ウィンドウが開きます。");
+    public static string BeforeLabel => Words.T("前の幅（ミリ秒）");
+    public static string AfterLabel => Words.T("後の幅（ミリ秒）");
+    public static string DeadlineLabel => Words.T("期限（ミリ秒）");
+    public static string DeadlineWhat => Words.T("期限は、錠が鳴ってから、誰が消しに来たかを決めるまで待つ上限です。長くすると、機械が重い時でも相手が決まりやすくなりますが、フリーズはその分遅れます。");
+    public static string ChangeButton => Words.T("変える");
+    public static string ResetButton => Words.T("既定に戻す");
+    public static string Launched => Words.T("確認ウィンドウを開きました。パスワードを入れて終えると、この画面の「今の値」が数秒で変わります。");
+    public static string NoChange => Words.T("今の値と同じです。変える時は、値を書き換えてください");
+    public static string AlreadyDefault => Words.T("すでに既定の値です");
+    public static string CannotRead => Words.T("今の値を読めません");
 
-    public static string BeforeHint => "範囲 " + AttributionSettings.MinBeforeMs + "〜" + AttributionSettings.MaxBeforeMs + "　既定 " + AttributionSettings.DefaultBeforeMs;
-    public static string AfterHint => "範囲 " + AttributionSettings.MinAfterMs + "〜" + AttributionSettings.MaxAfterMs + "　既定 " + AttributionSettings.DefaultAfterMs;
-    public static string DeadlineHint => "範囲 " + AttributionSettings.MinDeadlineMs + "〜" + AttributionSettings.MaxDeadlineMs + "　既定 " + AttributionSettings.DefaultDeadlineMs;
-    public static string DefaultLine => "既定: 前の幅 " + AttributionSettings.DefaultBeforeMs + " ミリ秒、後の幅 " + AttributionSettings.DefaultAfterMs + " ミリ秒、期限 " + AttributionSettings.DefaultDeadlineMs + " ミリ秒";
+    public static string BeforeHint => Words.T("範囲 {0}〜{1}　既定 {2}", AttributionSettings.MinBeforeMs, AttributionSettings.MaxBeforeMs, AttributionSettings.DefaultBeforeMs);
+    public static string AfterHint => Words.T("範囲 {0}〜{1}　既定 {2}", AttributionSettings.MinAfterMs, AttributionSettings.MaxAfterMs, AttributionSettings.DefaultAfterMs);
+    public static string DeadlineHint => Words.T("範囲 {0}〜{1}　既定 {2}", AttributionSettings.MinDeadlineMs, AttributionSettings.MaxDeadlineMs, AttributionSettings.DefaultDeadlineMs);
+    public static string DefaultLine => Words.T("既定: 前の幅 {0} ミリ秒、後の幅 {1} ミリ秒、期限 {2} ミリ秒", AttributionSettings.DefaultBeforeMs, AttributionSettings.DefaultAfterMs, AttributionSettings.DefaultDeadlineMs);
 
-    public static string Values(AttributionSettings s) => "前の幅 " + s.WindowBeforeMs + " ミリ秒、後の幅 " + s.WindowAfterMs + " ミリ秒、期限 " + s.DeadlineMs + " ミリ秒";
+    public static string Values(AttributionSettings s) => Words.T("前の幅 {0} ミリ秒、後の幅 {1} ミリ秒、期限 {2} ミリ秒", s.WindowBeforeMs, s.WindowAfterMs, s.DeadlineMs);
 }
 
 /// <summary>What pressing a button does: the confirmation exe's command line, or the reason nothing starts (exactly one of them is set).</summary>
@@ -49,9 +50,10 @@ public sealed record AttributionSettingsViewModel(AttributionSettings? Current, 
 
     public static AttributionSettingsViewModel From(StatusResponse? s)
     {
-        if (s is null) return new(null, "今の値: 読めません", "見張りのサービスに繋がらないので、今の値を読めません。値を変えられません");
-        if (s.AttributionWindow is not { } w) return new(null, "今の値: 読めません", "このサービスの版は、この設定に対応していません。値を変えられません");
-        return new(w, "今の値: " + AttributionSettingsWording.Values(w) + (w.IsDefault ? "（既定です）" : ""), null);
+        if (s is null) return new(null, Words.T("今の値: 読めません"), Words.T("見張りのサービスに繋がらないので、今の値を読めません。値を変えられません"));
+        if (s.AttributionWindow is not { } w) return new(null, Words.T("今の値: 読めません"), Words.T("このサービスの版は、この設定に対応していません。値を変えられません"));
+        var values = AttributionSettingsWording.Values(w);
+        return new(w, w.IsDefault ? Words.T("今の値: {0}（既定です）", values) : Words.T("今の値: {0}", values), null);
     }
 
     /// <summary>Reads the three typed values (full-width digits are accepted). Null for the one that cannot be read; the problem says why.</summary>
@@ -59,10 +61,10 @@ public sealed record AttributionSettingsViewModel(AttributionSettings? Current, 
     {
         int? b = ReadOne(beforeText), a = ReadOne(afterText), d = ReadOne(deadlineText);
         var bad = new List<string>();
-        if (b is null) bad.Add("前の幅は、ミリ秒の整数で入れてください（" + AttributionSettings.MinBeforeMs + "〜" + AttributionSettings.MaxBeforeMs + "）");
-        if (a is null) bad.Add("後の幅は、ミリ秒の整数で入れてください（" + AttributionSettings.MinAfterMs + "〜" + AttributionSettings.MaxAfterMs + "）");
-        if (d is null) bad.Add("期限は、ミリ秒の整数で入れてください（" + AttributionSettings.MinDeadlineMs + "〜" + AttributionSettings.MaxDeadlineMs + "）");
-        if (bad.Count > 0) return (b, a, d, string.Join("。", bad));
+        if (b is null) bad.Add(Words.T("前の幅は、ミリ秒の整数で入れてください（{0}〜{1}）", AttributionSettings.MinBeforeMs, AttributionSettings.MaxBeforeMs));
+        if (a is null) bad.Add(Words.T("後の幅は、ミリ秒の整数で入れてください（{0}〜{1}）", AttributionSettings.MinAfterMs, AttributionSettings.MaxAfterMs));
+        if (d is null) bad.Add(Words.T("期限は、ミリ秒の整数で入れてください（{0}〜{1}）", AttributionSettings.MinDeadlineMs, AttributionSettings.MaxDeadlineMs));
+        if (bad.Count > 0) return (b, a, d, string.Join(Words.T("。"), bad));
         return (b, a, d, AttributionSettings.Problem(b, a, d));
     }
 
@@ -97,17 +99,16 @@ public static class AttributionReply
 {
     public static string Line(AdminResponse r)
     {
-        if (r.Result == AdminResult.Done) return string.IsNullOrWhiteSpace(r.Message) ? "変えました。次に囮が鳴った時から効きます" : r.Message;
-        string tail = r.Result == AdminResult.Failed ? "（古い値のままです）" : "（値は変わっていません）";
+        if (r.Result == AdminResult.Done) return string.IsNullOrWhiteSpace(r.Message) ? Words.T("変えました。次に囮が鳴った時から効きます") : r.Message;
         string body = !string.IsNullOrWhiteSpace(r.Message) ? r.Message : r.Result switch
         {
-            AdminResult.WrongPassword => "パスワードが違います",
-            AdminResult.Locked => "続けて違えたので、あと " + r.WaitSeconds + " 秒待ってください",
-            AdminResult.PasswordNotSet => "パスワードがまだ決まっていません。先に決めてください",
-            AdminResult.BadRequest => "値を受け付けられませんでした",
-            AdminResult.Failed => "設定を保存できませんでした",
-            _ => "できませんでした",
+            AdminResult.WrongPassword => Words.T("パスワードが違います"),
+            AdminResult.Locked => Words.T("続けて違えたので、あと {0} 秒待ってください", r.WaitSeconds),
+            AdminResult.PasswordNotSet => Words.T("パスワードがまだ決まっていません。先に決めてください"),
+            AdminResult.BadRequest => Words.T("値を受け付けられませんでした"),
+            AdminResult.Failed => Words.T("設定を保存できませんでした"),
+            _ => Words.T("できませんでした"),
         };
-        return body + tail;
+        return r.Result == AdminResult.Failed ? Words.T("{0}（古い値のままです）", body) : Words.T("{0}（値は変わっていません）", body);
     }
 }

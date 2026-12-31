@@ -65,12 +65,15 @@ foreach ($n in @('installer-steps.ps1', 'uninstall.ps1')) { $lines.Add((Get-File
 [void][IO.Directory]::CreateDirectory($SourceDir + '-list')
 [IO.File]::WriteAllLines(($SourceDir + '-list\files.txt'), $lines, (New-Object Text.UTF8Encoding($false)))
 
-# インストーラの「使用許諾契約書の同意」に出す文: 前置き・CC Canary の条件・Microsoft の部品の条件
+# インストーラの「使用許諾契約書の同意」に出す文: 前置き・CC Canary の条件・Microsoft の部品の条件。言語ごとに替わるのは前置きだけ（条件の本文は英語の原文のまま）
 $bar = "`r`n`r`n" + ('=' * 60) + "`r`n"
-$terms = "CC Canary を使うには、次の 2 つの条件への同意が要ります。`r`n`r`n1. CC Canary の条件（PolyForm Noncommercial 1.0.0）。個人の利用など、商用でない利用は自由です。`r`n2. 一緒に入る Microsoft の部品の条件（Microsoft .NET Library。D3DCompiler_47_cor3.dll は Windows SDK の条件: https://learn.microsoft.com/legal/windows-sdk/license ）。`r`n`r`nほかの部品の条件は、入れた後の licenses フォルダにあります。" +
-  $bar + "1. CC Canary`r`n`r`n" + [IO.File]::ReadAllText((Join-Path $SourceDir 'licenses\CC-Canary-LICENSE.txt')) +
+$preface = "CC Canary を使うには、次の 2 つの条件への同意が要ります。`r`n`r`n1. CC Canary の条件（PolyForm Noncommercial 1.0.0）。個人の利用など、商用でない利用は自由です。`r`n2. 一緒に入る Microsoft の部品の条件（Microsoft .NET Library。D3DCompiler_47_cor3.dll は Windows SDK の条件: https://learn.microsoft.com/legal/windows-sdk/license ）。`r`n`r`nほかの部品の条件は、入れた後の licenses フォルダにあります。"
+$prefaceEn = "To use CC Canary, you need to agree to the following two sets of terms.`r`n`r`n1. The terms of CC Canary (PolyForm Noncommercial 1.0.0). Noncommercial use, such as personal use, is free.`r`n2. The terms of the Microsoft components that come with it (Microsoft .NET Library. For D3DCompiler_47_cor3.dll, the Windows SDK terms: https://learn.microsoft.com/legal/windows-sdk/license ).`r`n`r`nThe terms of the other components are in the licenses folder after installation."
+$body = $bar + "1. CC Canary`r`n`r`n" + [IO.File]::ReadAllText((Join-Path $SourceDir 'licenses\CC-Canary-LICENSE.txt')) +
   $bar + "2. Microsoft .NET Library`r`n`r`n" + [IO.File]::ReadAllText((Join-Path $SourceDir 'licenses\dotnet-library-LICENSE.txt'))
-[IO.File]::WriteAllText(($SourceDir + '-list\terms.txt'), ($terms -replace "`r?`n", "`r`n"), (New-Object Text.UTF8Encoding($true)))
+foreach ($t in @(@('terms.txt', $preface), @('terms-en.txt', $prefaceEn))) {
+  [IO.File]::WriteAllText(($SourceDir + '-list\' + $t[0]), (($t[1] + $body) -replace "`r?`n", "`r`n"), (New-Object Text.UTF8Encoding($true)))
+}
 
 & $iscc /Qp ('/DAppVersion=' + $version) ('/DSourceDir=' + $SourceDir) ('/DInstalledBytes=' + $bytes) ('/DOutputDir=' + $out) (Join-Path $PSScriptRoot 'CcCanary.iss')
 if ($LASTEXITCODE -ne 0) { Write-Host ('ISCC が失敗しました（戻り値 ' + $LASTEXITCODE + '）'); exit 3 }

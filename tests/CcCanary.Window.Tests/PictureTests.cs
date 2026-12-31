@@ -165,7 +165,7 @@ public class PictureTests
         {
             c.WriteLine("検知の後の片付けをどうしますか（フリーズの対象にしたプロセスと、承知が要る検知）。");
             c.WriteLine("  1 = 終了する");
-            return c.ReadFreshLine("番号（ほかのキーでやめる）: ") is null ? 1 : 0;
+            return c.ReadFreshLine(new FreshQuestion(FreshKind.Menu, "番号（ほかのキーでやめる）: ")) is null ? 1 : 0;
         });
         Draw("confirm_unfreeze_password", ["解凍"], c =>
         {
@@ -185,7 +185,7 @@ public class PictureTests
             c.WriteLine("置き直しに進む前に、承知が要る検知があります。");
             c.WriteLine("承知が要る検知は 1 件です。");
             c.WriteLine("  " + Ack);
-            return c.ReadFreshLine("検知 1 を承知して進めますか（y・yes・はい = 承知する / ほかのキー = 承知しない）: ") is null ? 1 : 0;
+            return c.ReadFreshLine(new FreshQuestion(FreshKind.YesNo, "検知 1 を承知して進めますか", "（y・yes・はい = 承知する / ほかのキー = 承知しない）: ")) is null ? 1 : 0;
         }, 1);
         Draw("confirm_unstoppable_question", ["終了"], c =>
         {
@@ -193,7 +193,7 @@ public class PictureTests
             c.WriteLine("  python.exe（PID 7856、開始 12/25 12:41:03）");
             c.WriteLine("  node.exe（PID 7912、開始 12/25 12:41:05）");
             c.WriteLine(ConfirmFlow.UnstoppableTail);
-            return c.ReadFreshLine(ConfirmFlow.GoOnQuestion) is null ? 1 : 0;
+            return c.ReadFreshLine(new FreshQuestion(FreshKind.YesNo, "このプロセスをフリーズしないまま進めますか", "（y・yes・はい = 進める / ほかのキー = 進めない）: ")) is null ? 1 : 0;
         });
         Draw("confirm_terminate_done", ["終了"], c =>
         {

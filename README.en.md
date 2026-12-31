@@ -15,7 +15,7 @@ AI agents sometimes start deleting the wrong place. CC Canary is built to notice
 > [!WARNING]
 > CC Canary is not a backup. It cannot bring deleted files back, and it cannot notice every deletion. Read "What it cannot do" first.
 
-> The app's screens are in Japanese only for now.
+> The app and its installer are in English and Japanese. They follow your Windows display language. You can change the app's language in Advanced settings; to run the installer in English on a Japanese Windows, start it with `/LANG=english`.
 
 ## How it works
 
@@ -30,41 +30,41 @@ AI agents sometimes start deleting the wrong place. CC Canary is built to notice
 
 ### Main window
 
-<img src="docs/screen_main.png" alt="Main window with two watched places" width="820">
+<img src="docs/screen_main_en.png" alt="Main window with two watched places" width="820">
 
 | No. | What it is |
 |---|---|
-| 1 | Current state. 見張り中 means every place is being watched |
-| 2 | Number of places: watched, partly watched, not watched |
-| 3 | List of protected places, with the number of usable decoys |
-| 4 | Open the folder / remove the place (cleans up its decoys) |
-| 5 | Add a place |
-| 6 | Home, add a place, settings, history |
+| 1 | Current state. **Watching** means every protected folder is being watched |
+| 2 | Number of folders: watched, partly watched, not watched |
+| 3 | List of protected folders, with the number of usable decoys |
+| 4 | **Open folder** / **Remove** (cleans up its decoys) |
+| 5 | **Add folder** |
+| 6 | Home, Add folder, Advanced settings, History |
 
 ### Detection alert
 
-<img src="docs/screen_alert.png" alt="Detection alert with the frozen process and three buttons" width="820">
+<img src="docs/screen_alert_en.png" alt="Detection alert with the frozen process and three buttons" width="820">
 
 | No. | What it is |
 |---|---|
 | 1 | What was detected and how many processes are frozen |
 | 2 | What happened and what is recommended |
-| 3 | The frozen process: name, PID, start time |
-| 4 | **End the process.** Choose this if you do not recognise it, an AI is working, or you are not sure. Its work is lost |
-| 5 | **False alarm, unfreeze.** Only when you know what it is. If you are wrong, the deletion goes on |
-| 6 | Other choices |
+| 3 | The frozen processes: name, PID, start time |
+| 4 | **End process.** Choose this if you do not recognise it, an AI is working, or you are not sure. Its work is lost |
+| 5 | **False alarm: unfreeze.** Only when you know what it is. If you are wrong, the deletion goes on |
+| 6 | **More options** |
 
 Ending and unfreezing both need administrator approval and your CC Canary password, which makes it harder for an AI to release itself.
 
-### Adding a place
+### Adding a folder
 
-<img src="docs/screen_add.png" alt="Choosing the root of the C drive as a place to protect" width="820">
+<img src="docs/screen_add_en.png" alt="Choosing the root of the C drive as a place to protect" width="820">
 
-The root of the C drive is the best first choice: it notices an attempt to wipe the whole drive. It does not notice a deletion aimed at one folder inside, so add your important folders too. Choosing a folder does not place the decoys yet: press 「置く」 (place) and enter your password to start watching.
+The root of the C drive is the best first choice: it notices an attempt to wipe the whole drive. It does not notice a deletion aimed at one folder inside, so add your important folders too. Choosing a folder does not place the decoys yet: press **Place decoys** and enter your password to start watching.
 
 ### History
 
-<img src="docs/screen_history.png" alt="History with detections per day" width="820">
+<img src="docs/screen_history_en.png" alt="History with detections per day" width="820">
 
 ## Requirements
 
@@ -72,7 +72,7 @@ The root of the C drive is the best first choice: it notices an attempt to wipe 
 |---|---|
 | OS | Windows 11, 64-bit (the author's environment; not tested on Windows 10) |
 | Rights | Administrator, because the watcher runs as a Windows service |
-| Disk | About 200 MB; protected places must be on NTFS |
+| Disk | About 200 MB; protected folders must be on NTFS |
 | .NET | Not needed (included) |
 
 ## Install
@@ -87,9 +87,9 @@ The root of the C drive is the best first choice: it notices an attempt to wipe 
 3. When it finishes, an icon appears at the bottom right and the tutorial opens.
 4. Set a password and add the folders to protect.
 
-To update, double-click the newer installer. Your password and places are kept.
+To update, double-click the newer installer. Your password and protected folders are kept.
 
-The decoys are named `1000c000` (a folder with 256 files), `ｚ1000c000` (a folder that sorts last) and `1000c000.txt` (not placed at a drive root). Deleting them yourself sets off the alarm; use 外す (remove) in the main window instead.
+The decoys are named `1000c000` (a folder with 256 files), `ｚ1000c000` (a folder that sorts last) and `1000c000.txt` (not placed at a drive root). Deleting them yourself sets off the alarm; use **Remove** in the main window instead.
 
 ## What it cannot do
 

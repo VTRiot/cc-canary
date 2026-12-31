@@ -104,10 +104,11 @@ public class InstallScriptTests
     private const string IssForbidden =
         @"filesandordirs|DelTree|restartreplace|uninsrestartdelete|uninsdeletekey\b|\[UninstallDelete\]|DeleteFile|RemoveDir|dirifempty|deleteafterinstall|CloseApplications\s*=\s*(yes|force)";
 
-    // T78: the only deletes written in the script itself: the one mark of the UAC notice, by its full name, and its folder when nothing is left in it. The whole line must be the same.
+    // T78: the only deletes written in the script itself: the mark of the UAC notice and the chosen language, each by its full name, and its folder when nothing is left in it. The whole line must be the same.
     private static readonly string[] IssAllowed =
     {
         @"DeleteFile(ExpandConstant('{localappdata}\CC Canary\uac_notice_agreed.txt'));",
+        @"DeleteFile(ExpandConstant('{localappdata}\CC Canary\language.txt'));",
         @"RemoveDir(ExpandConstant('{localappdata}\CC Canary'));",
     };
 
@@ -138,8 +139,8 @@ public class InstallScriptTests
         Assert.True(b.Length > 3 && b[0] == 0xEF && b[1] == 0xBB && b[2] == 0xBF, "CcCanary.iss needs a BOM: the Japanese arguments are garbled without it");
         string text = File.ReadAllText(Iss());
         Assert.Empty(IssProblems(text));
-        // the two allowed deletes run only when the person said the records go too, and the removal went well
-        Assert.Matches(@"if RemoveData and \(Code = 0\) then\s+begin\s+DeleteFile\(ExpandConstant\('\{localappdata\}\\CC Canary\\uac_notice_agreed\.txt'\)\);\s+RemoveDir\(ExpandConstant\('\{localappdata\}\\CC Canary'\)\);\s+end;", text);
+        // the allowed deletes run only when the person said the records go too, and the removal went well
+        Assert.Matches(@"if RemoveData and \(Code = 0\) then\s+begin\s+DeleteFile\(ExpandConstant\('\{localappdata\}\\CC Canary\\uac_notice_agreed\.txt'\)\);\s+DeleteFile\(ExpandConstant\('\{localappdata\}\\CC Canary\\language\.txt'\)\);\s+RemoveDir\(ExpandConstant\('\{localappdata\}\\CC Canary'\)\);\s+end;", text);
         foreach (string needed in new[] { "CloseApplications=no", "AllowCancelDuringInstall=no", "SetupMutex=CcCanarySetupMutex", "ArchitecturesInstallIn64BitMode=x64compatible", "PrivilegesRequired=admin" })
             Assert.Contains(needed, text);
     }
@@ -181,6 +182,7 @@ public class InstallScriptTests
     [InlineData("; DelTree is not used", 0)]
     [InlineData("DeleteFile(ExpandConstant('{localappdata}\\CC Canary\\uac_notice_agreed.txt'));", 0)]
     [InlineData("DeleteFile(ExpandConstant('{localappdata}\\CC Canary\\*'));", 1)]
+    [InlineData("DeleteFile(ExpandConstant('{localappdata}\\CC Canary\\language.txt'));", 0)]
     [InlineData("RemoveDir(ExpandConstant('{localappdata}'));", 1)]
     [InlineData("RemoveDir(ExpandConstant('{localappdata}\\CC Canary')); DelTree(x, True, True, True);", 1)]
     [InlineData("[InstallDelete]\nType: files; Name: \"{app}\\a.json\"", 0)]

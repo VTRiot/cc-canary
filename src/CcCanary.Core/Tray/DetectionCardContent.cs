@@ -17,8 +17,10 @@ public enum CardEdge
 /// <summary>What the card at the lower right says. The words are the detection window's (<see cref="DetectionViewModel"/>): only confirmed facts.</summary>
 public sealed record DetectionCardContent(CardEdge Edge, string Words, string? PlaceLine = null, string? StaleLine = null)
 {
-    public const string JudgingWords = "囮が鳴りました。検知かどうかを判定しています";
-    public const string PlaceHead = "鳴った場所　";
+    // "Words" is also a member of this record, so the translation class is written in full.
+    public static string JudgingWords => CcCanary.Core.Language.Words.T("囮が鳴りました。検知かどうかを判定しています");
+    public static string PlaceHead => PlaceLineFor("");
+    private static string PlaceLineFor(string path) => CcCanary.Core.Language.Words.T("鳴った場所　{0}", path);
 
     /// <param name="answer">The latest answer of the service.</param>
     /// <param name="vm">What the detection window shows for it.</param>
@@ -28,8 +30,7 @@ public sealed record DetectionCardContent(CardEdge Edge, string Words, string? P
         // before the "nobody yet" rule: an unknown culprit with nobody listed is a final answer (B61)
         if (vm.CulpritUnknown)
         {
-            bool opened = vm.AttributionLine?.StartsWith(DetectionViewModel.UnknownOpener + "。", StringComparison.Ordinal) == true;
-            return new(CardEdge.Caution, opened ? DetectionViewModel.UnknownOpener : DetectionViewModel.UnknownCulprit);
+            return new(CardEdge.Caution, vm.UnknownOpened ? DetectionViewModel.UnknownOpener : DetectionViewModel.UnknownCulprit);
         }
         if (vm.Scene == DetectionScene.Investigating) return Judging(answer);
         return new(vm.Scene == DetectionScene.AllFrozen ? CardEdge.Frozen : CardEdge.Caution, vm.StopLine);
@@ -39,7 +40,9 @@ public sealed record DetectionCardContent(CardEdge Edge, string Words, string? P
     private static DetectionCardContent Judging(StatusResponse answer)
     {
         var rang = (answer.Places ?? []).Where(p => p.State == PlaceState.P6RangCleaning).ToList();
-        var line = rang.Count == 0 ? null : PlaceHead + SafeText.Clean(rang[0].Path) + (rang.Count > 1 ? "　ほか " + (rang.Count - 1) + " 件" : "");
+        var line = rang.Count == 0 ? null
+            : rang.Count == 1 ? PlaceLineFor(SafeText.Clean(rang[0].Path))
+            : CcCanary.Core.Language.Words.T("鳴った場所　{0}　ほか {1} 件", SafeText.Clean(rang[0].Path), rang.Count - 1);
         return new(CardEdge.Judging, JudgingWords, line);
     }
 }

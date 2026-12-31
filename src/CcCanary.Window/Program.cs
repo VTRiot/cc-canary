@@ -1,8 +1,10 @@
+using System.Globalization;
 using System.Security.Principal;
 using System.Windows;
 using CcCanary.Core.Confirm;
 using CcCanary.Core.Elevation;
 using CcCanary.Core.Ipc;
+using CcCanary.Core.Language;
 using CcCanary.Ui;
 
 namespace CcCanary.Setup;
@@ -15,12 +17,15 @@ public static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        var (language, rest) = LanguageChoice.TakeArgument(args);   // first: the words that follow are read as before
+        Words.Set(LanguageChoice.Decide(language, LanguageChoice.ReadFile(LanguageChoice.DefaultFilePath()), CultureInfo.CurrentUICulture));
+        args = rest;
         var app = new Application();
         app.DispatcherUnhandledException += (_, e) =>
         {
             // the kind of failure only: a message could carry what was typed
             e.Handled = true;
-            MessageBox.Show("CC Canary のウィンドウで失敗しました（" + e.Exception.GetType().Name + "）。もう一度開いてください。", "CC Canary");
+            MessageBox.Show(Words.T("CC Canary のウィンドウで失敗しました（{0}）。もう一度開いてください。", e.Exception.GetType().Name), "CC Canary");
             app.Shutdown(1);
         };
 #if !DEBUG
@@ -73,11 +78,11 @@ public static class Program
                 var read = await StatusPipeClient.ReadStatusAsync(pipe, TimeSpan.FromSeconds(10));
                 return read.IsOk ? read.Response : null;
             },
-            request => AdminPipeClient.SendAsync(start.AdminPipe, request, ConfirmFlow.Timeout));
+            GuideModel.SendTo(start.AdminPipe));
         var window = new CanaryWindow();
         var view = new GuideView(window.Shell, model, () =>
         {
-            var dialog = new Microsoft.Win32.OpenFolderDialog { Title = "守るフォルダを選ぶ" };
+            var dialog = new Microsoft.Win32.OpenFolderDialog { Title = Words.T("守るフォルダを選ぶ") };
             return dialog.ShowDialog(window) == true ? dialog.FolderName : null;
         }, GuideView.UsualFolders());
         view.CloseRequested += window.Close;

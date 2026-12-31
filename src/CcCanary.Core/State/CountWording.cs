@@ -1,3 +1,5 @@
+using CcCanary.Core.Language;
+
 namespace CcCanary.Core.State;
 
 public enum CountWordingKind { SuccessAndFailure, AttemptsOnly, UnknownWithNotifications, Unknown }
@@ -27,15 +29,15 @@ public static class CountWording
                     throw new ArgumentOutOfRangeException(nameof(r), "Failures must be between 0 and Attempts.");
                 var s = r.Attempts - r.Failures;
                 return new(CountWordingKind.SuccessAndFailure,
-                    $"成功 {s} 件（試み {r.Attempts} 件のうち失敗 {r.Failures} 件）");
+                    Words.T("成功 {0} 件（試み {1} 件のうち失敗 {2} 件）", s, r.Attempts, r.Failures));
             }
-            return new(CountWordingKind.AttemptsOnly, $"試み {r.Attempts} 件");
+            return new(CountWordingKind.AttemptsOnly, Words.T("試み {0} 件", r.Attempts));
         }
         if (r.NotificationCount is int u)
         {
             if (u < 0) throw new ArgumentOutOfRangeException(nameof(r), "NotificationCount must not be negative.");
-            return new(CountWordingKind.UnknownWithNotifications, $"件数不明（通知は {u} 件）");
+            return new(CountWordingKind.UnknownWithNotifications, Words.T("件数不明（通知は {0} 件）", u));
         }
-        return new(CountWordingKind.Unknown, "件数不明");
+        return new(CountWordingKind.Unknown, Words.T("件数不明"));
     }
 }

@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Threading;
 using CcCanary.Core.Ipc;
+using CcCanary.Core.Language;
 using CcCanary.Core.State;
 using CcCanary.Core.Tray;
 using CcCanary.Ui;
@@ -409,6 +410,15 @@ public class HistoryWindowTests
             w.Update([new("E:\\old", PlaceState.P4CannotPlace)]);
             SaveLower(w, "history_days");
             SaveSmall(w, "history_days");
+            using (Words.Use(UiLanguage.English))   // the same days in English (also the picture of README.en)
+            {
+                var english = Read(Answer(
+                [
+                    Item(At(0, 9)), Item(At(1, 14)), Item(At(1, 15), kind: "Script", name: "python.exe"), Item(At(3, 2), resumed: true, ended: false, outcomes: Mixed),
+                    Item(At(4, 11)), Item(At(4, 12), resumed: true), Item(At(8, 20), kind: "Unknown", name: null, path: "D:\\Data"),
+                ], from: from, minutes: minutes));
+                SaveLower(english, "en_history_days");
+            }
 
             var all = Read(Answer(
                 [Item(At(0, 9)), Item(At(1, 14)), Item(At(1, 15), resumed: true), Item(At(3, 2), resumed: true), Item(At(4, 11)), Item(At(4, 12)), Item(At(8, 20))],
